@@ -4,10 +4,10 @@ license="MIT"
 
 [[mods]]
 modId="cosmicwizard"
-version="1.0.0"
+version="1.1.0"
 displayName="Cosmic Wizard"
 authors="itzelyar"
-description='''A two-phase boss: the Wizard waits in his mansion with diamond armor, a golden magic shield and the cosmic staff. Beat him... and he comes back as The Cosmic Wizard, who punches you through blue star portals. He drops the Star Portal Core, which opens a star portal to any coordinates in any dimension.'''
+description='''A two-phase boss: the Wizard waits in his mansion with a golden magic shield and the cosmic staff. Beat him... and he comes back as The Cosmic Wizard, who punches you through blue star portals and comes after you. He drops the Star Portal Core, which opens a star portal to any coordinates in any dimension.'''
 
 [[dependencies.cosmicwizard]]
     modId="forge"

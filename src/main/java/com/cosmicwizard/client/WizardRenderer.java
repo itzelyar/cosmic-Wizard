@@ -1,5 +1,6 @@
 package com.cosmicwizard.client;
 
+import com.cosmicwizard.Config;
 import com.cosmicwizard.CosmicWizardMod;
 import com.cosmicwizard.entity.CosmicWizard;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -18,9 +19,10 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.Mth;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
 
-/** Draws the Wizard: body, diamond armor, glowing parts and the golden shield. */
+/** Draws the Wizard: body, glowing parts and the golden shield. His diamond armor is hidden unless the config shows it. */
 public class WizardRenderer extends HumanoidMobRenderer<CosmicWizard, WizardRenderState, WizardModel> {
     private static final Identifier WIZARD = CosmicWizardMod.id("textures/entity/wizard.png");
     private static final Identifier WIZARD_GLOW = CosmicWizardMod.id("textures/entity/wizard_glow.png");
@@ -51,9 +53,16 @@ public class WizardRenderer extends HumanoidMobRenderer<CosmicWizard, WizardRend
         state.poseBlend = Mth.lerp(partialTick, wizard.poseBlendO, wizard.poseBlend);
         state.shieldSize = Mth.lerp(partialTick, wizard.shieldSizeO, wizard.shieldSize);
         state.shieldUp = wizard.isShieldUp();
+        state.shieldPower = wizard.getShieldPower();
         state.shieldFlash = Math.max(0.0F, wizard.shieldFlash - partialTick) / 6.0F;
         if (state.shieldSize > 0.0F) state.shieldDirection = wizard.shieldDirection(partialTick);
         if (wizard.deathTime > 0) state.hasRedOverlay = false; // he dissolves into stars instead of turning red
+        if (!Config.SHOW_ARMOR.get()) { // the armor protects him, but nobody can see it
+            state.headEquipment = ItemStack.EMPTY;
+            state.chestEquipment = ItemStack.EMPTY;
+            state.legsEquipment = ItemStack.EMPTY;
+            state.feetEquipment = ItemStack.EMPTY;
+        }
     }
 
     @Override

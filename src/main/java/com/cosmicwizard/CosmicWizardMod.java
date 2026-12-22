@@ -1,5 +1,6 @@
 package com.cosmicwizard;
 
+import com.cosmicwizard.entity.CosmicBlock;
 import com.cosmicwizard.entity.CosmicFireball;
 import com.cosmicwizard.entity.CosmicWizard;
 import com.cosmicwizard.entity.IcePrison;
@@ -52,7 +53,7 @@ public final class CosmicWizardMod {
     /** A blue star-shaped portal. Used by the boss (portal punch, portal step) and by the Star Portal Core. */
     public static final RegistryObject<EntityType<StarPortal>> STAR_PORTAL = ENTITIES.register("star_portal",
             () -> EntityType.Builder.<StarPortal>of(StarPortal::new, MobCategory.MISC)
-                    .sized(2.4F, 2.8F)
+                    .sized(3.0F, 3.1F)
                     .fireImmune()
                     .clientTrackingRange(10)
                     .build(ENTITIES.key("star_portal")));
@@ -78,6 +79,15 @@ public final class CosmicWizardMod {
                     .fireImmune()
                     .clientTrackingRange(8)
                     .build(ENTITIES.key("star_bolt")));
+
+    /** A copy of a block that he rips out of the ground and slams into you. */
+    public static final RegistryObject<EntityType<CosmicBlock>> COSMIC_BLOCK = ENTITIES.register("cosmic_block",
+            () -> EntityType.Builder.<CosmicBlock>of(CosmicBlock::new, MobCategory.MISC)
+                    .sized(0.98F, 0.98F)
+                    .fireImmune()
+                    .clientTrackingRange(8)
+                    .updateInterval(2)
+                    .build(ENTITIES.key("cosmic_block")));
 
     // ------------------------------------------------------------------ items
 

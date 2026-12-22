@@ -6,7 +6,7 @@ import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.util.Mth;
 
 /**
- * All poses of the Wizard. The body and the armor on it use the same code, so they always move together.
+ * All poses of the Wizard. The body and the (hidden) armor on it use the same code, so they always move together.
  * He blends smoothly from the last pose to the new one.
  */
 final class WizardPoses {
@@ -28,6 +28,11 @@ final class WizardPoses {
             {0.0F, 0.0F, 0.0F, 0.0F, 0.55F, 0.0F, 0.95F, 0.0F, 0.35F, -1.35F, 0.35F, 0.0F, 0.5F, 0.0F, 0.0F, 0.1F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F}, // PUNCH_READY
             {-0.2F, 0.0F, 0.0F, 0.4F, -0.4F, 0.0F, -1.75F, -0.15F, 0.0F, 0.75F, 0.0F, -0.45F, 0.8F, 0.0F, 0.0F, 0.6F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F}, // PUNCH
             {-0.15F, 0.0F, 0.0F, -0.05F, 0.0F, 0.0F, -2.05F, 0.8F, 0.0F, -2.05F, -0.8F, 0.0F, 0.3F, 0.0F, 0.0F, 0.15F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F}, // STARS
+            {0.5F, 0.25F, 0.1F, 0.28F, 0.0F, 0.0F, -0.75F, 0.0F, 0.35F, -1.0F, 0.6F, 0.0F, -0.25F, 0.0F, 0.08F, 0.45F, 0.0F, -0.08F, 0.95F, 0.0F, -0.35F}, // STAGGER
+            {-0.05F, 0.0F, 0.0F, 0.0F, -0.3F, 0.0F, 0.35F, 0.0F, 0.55F, -1.62F, 0.1F, 0.0F, 0.35F, 0.0F, 0.0F, 0.1F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F}, // GRAB
+            {0.05F, 0.3F, 0.0F, 0.12F, 0.45F, 0.0F, 0.25F, 0.0F, 0.5F, -0.95F, 1.15F, 0.0F, 0.5F, 0.0F, 0.0F, 0.3F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F}, // SLAM
+            {-0.55F, 0.0F, 0.0F, 0.62F, 0.0F, 0.0F, 0.95F, 0.0F, 0.3F, 0.95F, 0.0F, -0.3F, 0.9F, 0.0F, 0.0F, 0.8F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F}, // DASH
+            {0.0F, 0.0F, 0.0F, 0.1F, -0.2F, 0.0F, -2.4F, -0.1F, 0.1F, -1.35F, 0.2F, 0.0F, 0.4F, 0.0F, 0.0F, 0.1F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F}, // THROW
     };
 
     /** The arm that holds the golden shield. */
@@ -48,10 +53,12 @@ final class WizardPoses {
             a[RIGHT_ARM + 2] += breath + 0.02F;
             a[LEFT_ARM + 2] -= breath + 0.02F;
             float swing = Mth.cos(state.walkAnimationPos * 0.6662F) * Math.min(1.0F, state.walkAnimationSpeed);
-            a[RIGHT_LEG] += swing * 1.1F;
-            a[LEFT_LEG] -= swing * 1.1F;
+            a[RIGHT_LEG] += swing * 0.8F;
+            a[LEFT_LEG] -= swing * 0.8F;
             a[LEFT_ARM] += swing * 0.5F * (1.0F - state.shieldSize);
         }
+        a[RIGHT_LEG] *= 0.5F; // the robe leaves no room for big steps
+        a[LEFT_LEG] *= 0.5F;
         // the left hand holds the shield
         float hold = state.shieldSize * (state.poseTo == CosmicWizard.POSE_IDLE ? 1.0F : 0.6F);
         for (int i = 0; i < 3; i++) a[LEFT_ARM + i] += (SHIELD_ARM[i] - a[LEFT_ARM + i]) * hold;

@@ -2,6 +2,7 @@ package com.cosmicwizard.entity;
 
 import com.cosmicwizard.Config;
 import com.cosmicwizard.CosmicWizardMod;
+import com.cosmicwizard.ModDamage;
 import com.cosmicwizard.ModSounds;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
@@ -61,7 +62,9 @@ public class StarBolt extends ThrowableProjectile {
     protected void onHit(HitResult result) {
         if (!(this.level() instanceof ServerLevel level) || this.isRemoved()) return;
         if (result instanceof EntityHitResult hit) {
-            hit.getEntity().hurtServer(level, this.damageSources().thrown(this, this.getOwner()), Config.STAR_DAMAGE.get().floatValue());
+            Entity e = hit.getEntity();
+            e.invulnerableTime = 0; // every single star counts, even if another one hit a moment ago
+            e.hurtServer(level, ModDamage.source(level, ModDamage.STAR, this, this.getOwner()), Config.STAR_DAMAGE.get().floatValue());
         }
         ModSounds.play(level, this.position(), ModSounds.STAR_HIT, 0.8F, 1.4F);
         level.sendParticles(ParticleTypes.END_ROD, getX(), getY() + 0.22, getZ(), 10, 0.1, 0.1, 0.1, 0.08);

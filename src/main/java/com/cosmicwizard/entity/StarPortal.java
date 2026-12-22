@@ -14,6 +14,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
@@ -30,13 +31,15 @@ import java.util.UUID;
  * arrive that leads back here, so nobody gets stuck on the other side.
  */
 public class StarPortal extends Entity {
-    /** Size (1 = normal, about 2.7 blocks wide). */
+    /** Size (1 = normal, about 3 x 3 blocks). */
     private static final EntityDataAccessor<Float> DATA_SIZE = SynchedEntityData.defineId(StarPortal.class, EntityDataSerializers.FLOAT);
     /** True while it shrinks away. */
     private static final EntityDataAccessor<Boolean> DATA_CLOSING = SynchedEntityData.defineId(StarPortal.class, EntityDataSerializers.BOOLEAN);
 
-    public static final int OPEN_TICKS = 8;
-    public static final int CLOSE_TICKS = 8;
+    public static final int OPEN_TICKS = 12;
+    public static final int CLOSE_TICKS = 10;
+    /** You can walk in a bit before the last inner star is open. */
+    private static final int USABLE_TICKS = 8;
     public static final int BLUE = 0x3FA9FF, LIGHT_BLUE = 0xBFE6FF;
 
     private String targetDimension = "";    // empty = only decoration, goes nowhere
@@ -46,8 +49,11 @@ public class StarPortal extends Entity {
     private int wayBackLife;                // != 0: open a way back for this many ticks (-1 = until used)
     private boolean wayBackOpened;
     private String closesAfter = "";        // UUID: shortly after this entity used it, the portal closes
+    private boolean closesAfterUse;         // shortly after any player used it, the portal closes
     private UUID pulled;                    // the victim of a portal punch: gets pulled in
     private int pullTicks;
+    private UUID victim;                    // the same victim, remembered for the Wizard who wants to follow
+    private boolean victimArrived;
 
     /** How long it has been closing. Counted on both sides (the client uses it for the animation). */
     public int closingTicks;
@@ -86,11 +92,24 @@ public class StarPortal extends Entity {
         return this;
     }
 
+    /** It closes a few seconds after the first player has used it. */
+    public StarPortal closeAfterUse() {
+        this.closesAfterUse = true;
+        return this;
+    }
+
     /** Pull this entity in right away (portal punch). */
     public void pullIn(Entity victim) {
         this.pulled = victim.getUUID();
+        this.victim = victim.getUUID();
         this.pullTicks = 0;
     }
+
+    /** True as soon as the victim of the punch has come out on the other side. */
+    public boolean hasVictimArrived() { return this.victimArrived; }
+
+    /** True if the victim got away. */
+    public boolean hasVictimEscaped() { return !this.victimArrived && this.pulled == null; }
 
     /** Start closing. */
     public void close() {
@@ -119,7 +138,7 @@ public class StarPortal extends Entity {
         }
         if (this.targetDimension.isEmpty()) return;
         this.pullVictim(level);
-        if (this.tickCount < OPEN_TICKS) return; // still opening
+        if (this.tickCount < USABLE_TICKS) return; // still opening
         AABB area = this.getBoundingBox().inflate(1.0);
         for (Entity e : level.getEntities(this, area, PortalTravel::canTravel)) {
             if (this.touches(e)) this.send(level, e);
@@ -130,10 +149,10 @@ public class StarPortal extends Entity {
     private boolean touches(Entity e) {
         float size = this.getSize();
         Vec3 offset = e.getBoundingBox().getCenter().subtract(this.center());
-        if (Math.abs(offset.y) > 1.25 * size + e.getBbHeight() * 0.5) return false;
+        if (Math.abs(offset.y) > 1.45 * size + e.getBbHeight() * 0.5) return false;
         Vec3 out = this.facing();
         double side = Math.abs(offset.x * out.z - offset.z * out.x);
-        if (side > 1.0 * size + e.getBbWidth() * 0.4) return false;
+        if (side > 1.2 * size + e.getBbWidth() * 0.4) return false;
         double depth = offset.dot(out);
         double next = depth + e.getDeltaMovement().dot(out);
         return Math.abs(depth) < 0.3 + e.getBbWidth() * 0.5 || depth * next < 0.0;
@@ -151,6 +170,7 @@ public class StarPortal extends Entity {
         Vec3 spot = PortalTravel.safeSpot(to, this.target, width, height);
         Entity arrived = PortalTravel.travel(traveller, to, spot, this.targetYRot);
         if (arrived == null) return;
+        if (traveller.getUUID().equals(this.victim)) this.victimArrived = true;
 
         travelEffects(here, from.add(0.0, height * 0.5, 0.0));
         travelEffects(to, spot.add(0.0, height * 0.5, 0.0));
@@ -158,9 +178,8 @@ public class StarPortal extends Entity {
             this.wayBackOpened = true;
             this.openWayBack(here, to, spot, id);
         }
-        if (this.closesAfter.equals(id) && (this.life < 0 || this.life > 200)) {
-            this.life = 200; // they are back: stays open 10 more seconds for friends
-        }
+        boolean done = this.closesAfter.equals(id) || (this.closesAfterUse && traveller instanceof Player);
+        if (done && (this.life < 0 || this.life > 200)) this.life = 200; // stays open 10 more seconds for friends
     }
 
     private static void travelEffects(ServerLevel level, Vec3 pos) {
@@ -169,18 +188,18 @@ public class StarPortal extends Entity {
         level.sendParticles(new DustParticleOptions(BLUE, 1.4F), pos.x, pos.y, pos.z, 20, 0.4, 0.7, 0.4, 0.0);
     }
 
-    /** The way back: a star about 2.5 blocks from the place where the first traveller arrived. */
+    /** The way back: a star 3 blocks from the place where the first traveller arrived. */
     private void openWayBack(ServerLevel here, ServerLevel to, Vec3 arrival, String traveller) {
         float back = this.targetYRot + 180.0F; // behind you if there is room
         float yRot = back;
         for (float turn : new float[] {0.0F, 45.0F, -45.0F, 90.0F, -90.0F, 135.0F, -135.0F, 180.0F}) {
-            Vec3 test = arrival.add(Vec3.directionFromRotation(0.0F, back + turn).scale(2.5));
+            Vec3 test = arrival.add(Vec3.directionFromRotation(0.0F, back + turn).scale(3.0));
             if (to.noCollision(new AABB(test.x - 0.6, test.y + 0.1, test.z - 0.6, test.x + 0.6, test.y + 2.2, test.z + 0.6))) {
                 yRot = back + turn;
                 break;
             }
         }
-        Vec3 feet = arrival.add(Vec3.directionFromRotation(0.0F, yRot).scale(2.5));
+        Vec3 feet = arrival.add(Vec3.directionFromRotation(0.0F, yRot).scale(3.0));
         // it leads to a spot in front of this portal
         Vec3 home = this.position().add(this.facing().scale(2.0));
         StarPortal portal = open(to, feet, yRot + 180.0F, 1.0F, here, home, this.getYRot(), this.wayBackLife);
@@ -196,7 +215,7 @@ public class StarPortal extends Entity {
             return;
         }
         Vec3 way = this.center().subtract(victim.getBoundingBox().getCenter());
-        if (way.length() < 1.1 || this.pullTicks > 10) {
+        if (way.length() < 1.2 || this.pullTicks > 10) {
             this.pulled = null;
             this.send(level, victim);
             return;
@@ -209,7 +228,7 @@ public class StarPortal extends Entity {
     private void sparkle() {
         float size = this.getSize() * Math.min(1.0F, this.tickCount / (float) OPEN_TICKS);
         Vec3 c = this.center(), out = this.facing();
-        for (int i = 0; i < 2; i++) {
+        for (int i = 0; i < 3; i++) {
             float[] p = StarShape.randomEdgePoint(this.random);
             double x = c.x + out.z * p[0] * size, y = c.y + p[1] * size, z = c.z - out.x * p[0] * size;
             this.level().addParticle(new DustParticleOptions(this.random.nextInt(4) == 0 ? LIGHT_BLUE : BLUE, 0.8F), x, y, z, 0.0, 0.0, 0.0);
@@ -257,6 +276,7 @@ public class StarPortal extends Entity {
         out.putInt("WayBackLife", this.wayBackLife);
         out.putBoolean("WayBackOpened", this.wayBackOpened);
         out.putString("ClosesAfter", this.closesAfter);
+        out.putBoolean("ClosesAfterUse", this.closesAfterUse);
     }
 
     @Override
@@ -269,6 +289,7 @@ public class StarPortal extends Entity {
         this.wayBackLife = in.getIntOr("WayBackLife", 0);
         this.wayBackOpened = in.getBooleanOr("WayBackOpened", false);
         this.closesAfter = in.getStringOr("ClosesAfter", "");
+        this.closesAfterUse = in.getBooleanOr("ClosesAfterUse", false);
     }
 
     @Override

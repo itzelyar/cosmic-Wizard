@@ -24,6 +24,7 @@ public final class ClientEvents {
         event.registerEntityRenderer(CosmicWizardMod.COSMIC_WIZARD.get(), WizardRenderer::new);
         event.registerEntityRenderer(CosmicWizardMod.STAR_PORTAL.get(), StarPortalRenderer::new);
         event.registerEntityRenderer(CosmicWizardMod.ICE_PRISON.get(), IcePrisonRenderer::new);
+        event.registerEntityRenderer(CosmicWizardMod.COSMIC_BLOCK.get(), CosmicBlockRenderer::new);
         event.registerEntityRenderer(CosmicWizardMod.COSMIC_FIREBALL.get(), context ->
                 new GlowBallRenderer<CosmicFireball>(context, CosmicWizardMod.id("textures/entity/cosmic_fireball.png"), 0.95F, 0.45F, 4, 0.0F));
         event.registerEntityRenderer(CosmicWizardMod.STAR_BOLT.get(), context ->

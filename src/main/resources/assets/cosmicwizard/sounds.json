@@ -44,6 +44,15 @@
       }
     ]
   },
+  "shield.crack": {
+    "subtitle": "subtitles.cosmicwizard.shield.crack",
+    "sounds": [
+      {
+        "name": "minecraft:block.amethyst_block.break",
+        "type": "event"
+      }
+    ]
+  },
   "shield.break": {
     "subtitle": "subtitles.cosmicwizard.shield.break",
     "sounds": [
@@ -139,6 +148,105 @@
     "sounds": [
       {
         "name": "minecraft:entity.wind_charge.wind_burst",
+        "type": "event"
+      }
+    ]
+  },
+  "block.rise": {
+    "subtitle": "subtitles.cosmicwizard.block.rise",
+    "sounds": [
+      {
+        "name": "minecraft:entity.evoker.prepare_summon",
+        "type": "event"
+      }
+    ]
+  },
+  "block.throw": {
+    "subtitle": "subtitles.cosmicwizard.block.throw",
+    "sounds": [
+      {
+        "name": "minecraft:entity.breeze.shoot",
+        "type": "event"
+      }
+    ]
+  },
+  "block.shatter": {
+    "subtitle": "subtitles.cosmicwizard.block.shatter",
+    "sounds": [
+      {
+        "name": "minecraft:block.deepslate.break",
+        "type": "event"
+      }
+    ]
+  },
+  "wizard.fly": {
+    "subtitle": "subtitles.cosmicwizard.wizard.fly",
+    "sounds": [
+      {
+        "name": "minecraft:entity.breeze.jump",
+        "type": "event"
+      }
+    ]
+  },
+  "grab.charge": {
+    "subtitle": "subtitles.cosmicwizard.grab.charge",
+    "sounds": [
+      {
+        "name": "minecraft:block.respawn_anchor.charge",
+        "type": "event"
+      }
+    ]
+  },
+  "grab.catch": {
+    "subtitle": "subtitles.cosmicwizard.grab.catch",
+    "sounds": [
+      {
+        "name": "minecraft:entity.evoker.cast_spell",
+        "type": "event"
+      }
+    ]
+  },
+  "grab.throw": {
+    "subtitle": "subtitles.cosmicwizard.grab.throw",
+    "sounds": [
+      {
+        "name": "minecraft:entity.breeze.wind_burst",
+        "type": "event"
+      }
+    ]
+  },
+  "grab.slam": {
+    "subtitle": "subtitles.cosmicwizard.grab.slam",
+    "sounds": [
+      {
+        "name": "minecraft:item.mace.smash_ground_heavy",
+        "type": "event"
+      }
+    ]
+  },
+  "grab.break": {
+    "subtitle": "subtitles.cosmicwizard.grab.break",
+    "sounds": [
+      {
+        "name": "minecraft:block.fire.extinguish",
+        "type": "event"
+      }
+    ]
+  },
+  "lunge.charge": {
+    "subtitle": "subtitles.cosmicwizard.lunge.charge",
+    "sounds": [
+      {
+        "name": "minecraft:entity.vex.charge",
+        "type": "event"
+      }
+    ]
+  },
+  "lunge.hit": {
+    "subtitle": "subtitles.cosmicwizard.lunge.hit",
+    "sounds": [
+      {
+        "name": "minecraft:item.mace.smash_air",
         "type": "event"
       }
     ]

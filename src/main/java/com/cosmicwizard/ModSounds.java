@@ -23,6 +23,7 @@ public final class ModSounds {
 
     public static final RegistryObject<SoundEvent> SHIELD_UP = register("shield.up");
     public static final RegistryObject<SoundEvent> SHIELD_HIT = register("shield.hit");
+    public static final RegistryObject<SoundEvent> SHIELD_CRACK = register("shield.crack");
     public static final RegistryObject<SoundEvent> SHIELD_BREAK = register("shield.break");
     public static final RegistryObject<SoundEvent> SHIELD_SHATTER = register("shield.shatter");
 
@@ -36,6 +37,10 @@ public final class ModSounds {
     public static final RegistryObject<SoundEvent> LIGHTNING_STRIKE = register("lightning.strike");
     public static final RegistryObject<SoundEvent> STAFF_BURST = register("staff.burst");
 
+    public static final RegistryObject<SoundEvent> BLOCK_RISE = register("block.rise");
+    public static final RegistryObject<SoundEvent> BLOCK_THROW = register("block.throw");
+    public static final RegistryObject<SoundEvent> BLOCK_SHATTER = register("block.shatter");
+
     public static final RegistryObject<SoundEvent> COLLAPSE = register("transform.collapse");
     public static final RegistryObject<SoundEvent> STAFF_BREAK = register("transform.staff_break");
     public static final RegistryObject<SoundEvent> RISE = register("transform.rise");
@@ -43,6 +48,14 @@ public final class ModSounds {
 
     public static final RegistryObject<SoundEvent> PUNCH_CHARGE = register("punch.charge");
     public static final RegistryObject<SoundEvent> PUNCH_HIT = register("punch.hit");
+    public static final RegistryObject<SoundEvent> FLY = register("wizard.fly");
+    public static final RegistryObject<SoundEvent> GRAB_CHARGE = register("grab.charge");
+    public static final RegistryObject<SoundEvent> GRAB_CATCH = register("grab.catch");
+    public static final RegistryObject<SoundEvent> GRAB_THROW = register("grab.throw");
+    public static final RegistryObject<SoundEvent> GRAB_SLAM = register("grab.slam");
+    public static final RegistryObject<SoundEvent> GRAB_BREAK = register("grab.break");
+    public static final RegistryObject<SoundEvent> LUNGE_CHARGE = register("lunge.charge");
+    public static final RegistryObject<SoundEvent> LUNGE_HIT = register("lunge.hit");
     public static final RegistryObject<SoundEvent> STAR_SHOOT = register("star.shoot");
     public static final RegistryObject<SoundEvent> STAR_HIT = register("star.hit");
     public static final RegistryObject<SoundEvent> PORTAL_OPEN = register("portal.open");

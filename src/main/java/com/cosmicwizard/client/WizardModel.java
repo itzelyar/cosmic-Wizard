@@ -14,9 +14,9 @@ import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.util.Mth;
 
 /**
- * The Wizard: a player-shaped body (so real diamond armor fits) with a beard, a cape, wide sleeves and the
- * cosmic staff. The staff is made of two pieces, so it can break. Phase 2 also shows the crown, the robe,
- * the halo and the crystals that fly around him, and uses another texture.
+ * The Wizard: a hood, a beard, a long robe, a cape, wide sleeves and the cosmic staff. The staff is made of two
+ * pieces, so it can break. The body has the shape of a player, so armor fits if you turn it on in the config.
+ * Phase 2 also shows the crown, the halo and the crystals that fly around him, and uses another texture.
  * The boxes and both textures come from the same generator: the texture is painted at 2x detail
  * (256x256 picture on a 128x128 layout).
  */
@@ -137,7 +137,6 @@ public class WizardModel extends HumanoidModel<WizardRenderState> {
 
         // which parts exist right now
         this.crown.visible = cosmic;
-        this.robe.visible = cosmic;
         this.halo.visible = cosmic;
         this.orbit.visible = cosmic;
         this.rightLeg.visible = !cosmic;
@@ -167,9 +166,11 @@ public class WizardModel extends HumanoidModel<WizardRenderState> {
         this.capeLower.xRot = 0.08F + speed * 0.25F + Mth.sin(age * 0.09F - 1.0F) * 0.06F;
         this.beard.xRot = Math.max(0.0F, -this.head.xRot) * -0.6F + Mth.sin(age * 0.07F + 1.0F) * 0.03F;
         this.beard.zRot = Mth.sin(age * 0.05F) * 0.03F;
+        this.robe.zRot = Mth.cos(state.walkAnimationPos * 0.6662F) * speed * 0.05F;
+        // fast flight: the robe streams behind him
+        this.robe.xRot = (cosmic ? 0.05F + wave * 0.05F : 0.0F) + Math.max(0.0F, this.body.xRot) * (cosmic ? 0.45F : -0.6F);
         if (cosmic) {
-            this.robe.xRot = 0.05F + wave * 0.05F;
-            this.robe.zRot = Mth.sin(age * 0.06F) * 0.04F;
+            this.robe.zRot += Mth.sin(age * 0.06F) * 0.04F;
             this.crown.y += Mth.sin(age * 0.08F) * 0.5F - 0.5F;
             this.crown.yRot = Mth.sin(age * 0.03F) * 0.15F;
             this.halo.zRot = age * 0.025F;

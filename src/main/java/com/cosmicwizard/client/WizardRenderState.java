@@ -14,6 +14,8 @@ public class WizardRenderState extends HumanoidRenderState {
     /** 0 = no shield, 1 = full size. */
     public float shieldSize;
     public boolean shieldUp;
+    /** 1 = whole, close to 0 = full of cracks. */
+    public float shieldPower = 1.0F;
     /** 1 right after a hit, then fades to 0. */
     public float shieldFlash;
     public Vec3 shieldDirection = new Vec3(0.0, 0.0, 1.0);

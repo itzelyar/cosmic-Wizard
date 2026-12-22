@@ -15,13 +15,18 @@ import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
 
-/** The blue star portal: a turning galaxy inside a glowing five-pointed star. */
+/**
+ * The blue star portal, about 3 x 3 blocks: a turning galaxy inside a glowing five-pointed star, and smaller stars
+ * nested inside it. They open one after the other from the outside to the inside, and close the other way round.
+ */
 public class StarPortalRenderer extends EntityRenderer<StarPortal, StarPortalRenderer.State> {
     private static final RenderType SWIRL = RenderTypes.eyes(CosmicWizardMod.id("textures/entity/portal_swirl.png"));
     private static final RenderType WISPS = RenderTypes.eyes(CosmicWizardMod.id("textures/entity/portal_wisps.png"));
     private static final RenderType EDGE = RenderTypes.eyes(CosmicWizardMod.id("textures/entity/portal_edge.png"));
-    /** Half the width of the edge picture, in blocks (the star's tips are at 1.35, the rest is glow). */
-    private static final float EDGE_HALF = 1.8F;
+    /** Half the width of the edge picture, in blocks (the tips are at three quarters of it, the rest is glow). */
+    private static final float EDGE_HALF = StarShape.OUTER * 4.0F / 3.0F;
+    /** The nested stars: how big they are compared to the outer one. */
+    private static final float[] NESTED = {0.66F, 0.40F, 0.20F};
 
     public static class State extends EntityRenderState {
         public float yRot, size, open;
@@ -62,6 +67,19 @@ public class StarPortalRenderer extends EntityRenderer<StarPortal, StarPortalRen
             star(poseStack, collector, 2, WISPS, age * -0.08F, 0.8F, 0.9F);
             float pulse = 0.85F + 0.15F * Mth.sin(age * 0.15F);
             Glow.square(poseStack, collector, 3, EDGE, EDGE_HALF, 0, 1, ARGB.white(pulse));
+            for (int i = 0; i < NESTED.length; i++) {
+                // each one starts a bit later than the one around it, and turns the other way
+                float late = 0.22F * (i + 1);
+                float t = Mth.clamp((state.open - late) / (1.0F - late), 0.0F, 1.0F);
+                if (t <= 0.0F) continue;
+                t = t * t * (3.0F - 2.0F * t);
+                float direction = i % 2 == 0 ? -1.0F : 1.0F;
+                poseStack.pushPose();
+                poseStack.mulPose(Axis.ZP.rotationDegrees(direction * (age * (0.9F + i * 0.5F) + (1.0F - t) * 180.0F)));
+                float breath = 1.0F + 0.05F * Mth.sin(age * 0.12F - i * 1.2F);
+                Glow.square(poseStack, collector, 4 + i, EDGE, EDGE_HALF * NESTED[i] * t * breath, 0, 1, ARGB.white(0.75F * t * pulse));
+                poseStack.popPose();
+            }
             poseStack.popPose();
         }
         super.submit(state, poseStack, collector, camera);

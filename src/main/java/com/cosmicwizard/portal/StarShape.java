@@ -4,14 +4,14 @@ import net.minecraft.util.RandomSource;
 
 /**
  * The five-pointed star used by every star portal: the renderer draws it, the particles follow its edge.
- * Sizes are in blocks for a portal of size 1. The middle of the star is {@link #CENTER_Y} above the portal's feet.
+ * Sizes are in blocks for a portal of size 1: the star is 3.1 blocks wide and 3 blocks high. The middle of the star is {@link #CENTER_Y} above the portal's feet.
  */
 public final class StarShape {
     private StarShape() {}
 
-    public static final float OUTER = 1.35F;     // tip
-    public static final float INNER = 0.66F;     // inner corner
-    public static final float CENTER_Y = 1.4F;
+    public static final float OUTER = 1.65F;     // tip
+    public static final float INNER = 0.81F;     // inner corner
+    public static final float CENTER_Y = 1.5F;
     /** 10 corners, tip, inner corner, tip... starting at the top, going counter-clockwise: x0, y0, x1, y1... */
     private static final float[] CORNERS = new float[20];
 

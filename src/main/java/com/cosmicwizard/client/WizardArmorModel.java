@@ -3,7 +3,7 @@ package com.cosmicwizard.client;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelPart;
 
-/** The diamond armor on the Wizard: the normal player armor, but it follows his poses. */
+/** The diamond armor on the Wizard (only visible with showDiamondArmor = true in the config): it follows his poses. */
 public class WizardArmorModel extends HumanoidModel<WizardRenderState> {
     public WizardArmorModel(ModelPart root) {
         super(root);
