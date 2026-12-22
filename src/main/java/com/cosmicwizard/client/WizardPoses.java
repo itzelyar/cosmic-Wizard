@@ -1,0 +1,82 @@
+package com.cosmicwizard.client;
+
+import com.cosmicwizard.entity.CosmicWizard;
+import net.minecraft.client.model.HumanoidModel;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.util.Mth;
+
+/**
+ * All poses of the Wizard. The body and the armor on it use the same code, so they always move together.
+ * He blends smoothly from the last pose to the new one.
+ */
+final class WizardPoses {
+    private WizardPoses() {}
+
+    /** Where each part starts in the rows below (x, y, z rotation in radians). */
+    static final int HEAD = 0, BODY = 3, RIGHT_ARM = 6, LEFT_ARM = 9, RIGHT_LEG = 12, LEFT_LEG = 15, STAFF = 18;
+
+    /** One row per CosmicWizard.POSE_... number. */
+    private static final float[][] POSES = {
+            {0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, -0.45F, 0.0F, 0.12F, 0.05F, 0.0F, -0.1F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.5F, 0.0F, -0.1F}, // IDLE
+            {-0.1F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, -1.95F, -0.2F, 0.15F, -1.25F, 0.45F, -0.1F, 0.12F, 0.0F, 0.04F, -0.12F, 0.0F, -0.04F, 2.45F, 0.0F, 0.0F}, // ICE
+            {0.0F, 0.0F, 0.0F, 0.08F, 0.25F, 0.0F, -1.55F, -0.05F, 0.0F, -0.5F, 0.2F, -0.35F, 0.35F, 0.0F, 0.05F, -0.3F, 0.0F, -0.05F, 2.95F, 0.0F, 0.0F}, // FIRE
+            {-0.55F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, -2.85F, 0.0F, 0.12F, -2.3F, -0.55F, 0.0F, 0.1F, 0.0F, 0.06F, -0.1F, 0.0F, -0.06F, 2.85F, 0.0F, -0.12F}, // SKY
+            {0.2F, 0.0F, 0.0F, 0.15F, 0.0F, 0.0F, -1.0F, -0.35F, 0.0F, -1.0F, 0.45F, 0.0F, 0.2F, 0.0F, 0.08F, -0.2F, 0.0F, -0.08F, 1.0F, 0.2F, 0.0F}, // BURST
+            {0.1F, 0.55F, 0.1F, 0.0F, 0.0F, 0.0F, 0.05F, 0.0F, 1.15F, 0.1F, 0.0F, -0.7F, 0.05F, 0.1F, 0.14F, -0.04F, -0.1F, -0.05F, 0.05F, 0.0F, -0.35F}, // LYING
+            {-0.6F, 0.0F, 0.0F, -0.1F, 0.0F, 0.0F, 0.35F, 0.0F, 1.0F, 0.35F, 0.0F, -1.0F, 0.3F, 0.0F, 0.05F, 0.1F, 0.0F, -0.05F, 0.0F, 0.0F, 0.0F}, // RISING
+            {0.0F, 0.0F, 0.0F, 0.06F, 0.0F, 0.0F, -0.3F, 0.0F, 0.4F, -0.3F, 0.0F, -0.4F, 0.3F, 0.0F, 0.0F, 0.15F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F}, // FLOAT
+            {0.0F, 0.0F, 0.0F, 0.0F, 0.55F, 0.0F, 0.95F, 0.0F, 0.35F, -1.35F, 0.35F, 0.0F, 0.5F, 0.0F, 0.0F, 0.1F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F}, // PUNCH_READY
+            {-0.2F, 0.0F, 0.0F, 0.4F, -0.4F, 0.0F, -1.75F, -0.15F, 0.0F, 0.75F, 0.0F, -0.45F, 0.8F, 0.0F, 0.0F, 0.6F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F}, // PUNCH
+            {-0.15F, 0.0F, 0.0F, -0.05F, 0.0F, 0.0F, -2.05F, 0.8F, 0.0F, -2.05F, -0.8F, 0.0F, 0.3F, 0.0F, 0.0F, 0.15F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F}, // STARS
+    };
+
+    /** The arm that holds the golden shield. */
+    private static final float[] SHIELD_ARM = {-1.4F, 0.3F, 0.0F};
+
+    static float[] apply(HumanoidModel<?> model, WizardRenderState state) {
+        float[] from = POSES[state.poseFrom], to = POSES[state.poseTo];
+        float t = state.poseBlend * state.poseBlend * (3.0F - 2.0F * state.poseBlend);
+        float[] a = new float[from.length];
+        for (int i = 0; i < a.length; i++) a[i] = from[i] + (to[i] - from[i]) * t;
+
+        boolean lying = state.poseTo == CosmicWizard.POSE_LYING;
+        if (!lying) {
+            // looks at you, breathes, walks
+            a[HEAD] += Mth.clamp(state.xRot, -50.0F, 50.0F) * Mth.DEG_TO_RAD;
+            a[HEAD + 1] += Mth.clamp(state.yRot, -70.0F, 70.0F) * Mth.DEG_TO_RAD;
+            float breath = Mth.sin(state.ageInTicks * 0.067F) * 0.035F;
+            a[RIGHT_ARM + 2] += breath + 0.02F;
+            a[LEFT_ARM + 2] -= breath + 0.02F;
+            float swing = Mth.cos(state.walkAnimationPos * 0.6662F) * Math.min(1.0F, state.walkAnimationSpeed);
+            a[RIGHT_LEG] += swing * 1.1F;
+            a[LEFT_LEG] -= swing * 1.1F;
+            a[LEFT_ARM] += swing * 0.5F * (1.0F - state.shieldSize);
+        }
+        // the left hand holds the shield
+        float hold = state.shieldSize * (state.poseTo == CosmicWizard.POSE_IDLE ? 1.0F : 0.6F);
+        for (int i = 0; i < 3; i++) a[LEFT_ARM + i] += (SHIELD_ARM[i] - a[LEFT_ARM + i]) * hold;
+
+        set(model.head, a, HEAD);
+        set(model.body, a, BODY);
+        set(model.rightArm, a, RIGHT_ARM);
+        set(model.leftArm, a, LEFT_ARM);
+        set(model.rightLeg, a, RIGHT_LEG);
+        set(model.leftLeg, a, LEFT_LEG);
+
+        // shoulders follow a twisted body, hips follow a leaning body
+        float twist = a[BODY + 1], lean = a[BODY];
+        model.rightArm.x = -5.0F * Mth.cos(twist);
+        model.rightArm.z = 5.0F * Mth.sin(twist);
+        model.leftArm.x = 5.0F * Mth.cos(twist);
+        model.leftArm.z = -5.0F * Mth.sin(twist);
+        model.rightLeg.y = model.leftLeg.y = 12.0F * Mth.cos(lean);
+        model.rightLeg.z = model.leftLeg.z = 12.0F * Mth.sin(lean);
+        return a;
+    }
+
+    private static void set(ModelPart part, float[] angles, int start) {
+        part.xRot = angles[start];
+        part.yRot = angles[start + 1];
+        part.zRot = angles[start + 2];
+    }
+}

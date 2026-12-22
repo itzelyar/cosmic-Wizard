@@ -1,0 +1,245 @@
+{
+  "wizard.fight_start": {
+    "subtitle": "subtitles.cosmicwizard.wizard.fight_start",
+    "sounds": [
+      {
+        "name": "minecraft:entity.evoker.prepare_wololo",
+        "type": "event"
+      }
+    ]
+  },
+  "wizard.hurt": {
+    "subtitle": "subtitles.cosmicwizard.wizard.hurt",
+    "sounds": [
+      {
+        "name": "minecraft:entity.illusioner.hurt",
+        "type": "event"
+      }
+    ]
+  },
+  "wizard.death": {
+    "subtitle": "subtitles.cosmicwizard.wizard.death",
+    "sounds": [
+      {
+        "name": "minecraft:entity.evoker.death",
+        "type": "event"
+      }
+    ]
+  },
+  "shield.up": {
+    "subtitle": "subtitles.cosmicwizard.shield.up",
+    "sounds": [
+      {
+        "name": "minecraft:block.beacon.activate",
+        "type": "event"
+      }
+    ]
+  },
+  "shield.hit": {
+    "subtitle": "subtitles.cosmicwizard.shield.hit",
+    "sounds": [
+      {
+        "name": "minecraft:item.shield.block",
+        "type": "event"
+      }
+    ]
+  },
+  "shield.break": {
+    "subtitle": "subtitles.cosmicwizard.shield.break",
+    "sounds": [
+      {
+        "name": "minecraft:block.beacon.deactivate",
+        "type": "event"
+      }
+    ]
+  },
+  "shield.shatter": {
+    "subtitle": "subtitles.cosmicwizard.shield.shatter",
+    "sounds": [
+      {
+        "name": "minecraft:block.glass.break",
+        "type": "event"
+      }
+    ]
+  },
+  "ice.charge": {
+    "subtitle": "subtitles.cosmicwizard.ice.charge",
+    "sounds": [
+      {
+        "name": "minecraft:entity.illusioner.prepare_blindness",
+        "type": "event"
+      }
+    ]
+  },
+  "ice.freeze": {
+    "subtitle": "subtitles.cosmicwizard.ice.freeze",
+    "sounds": [
+      {
+        "name": "minecraft:entity.player.hurt_freeze",
+        "type": "event"
+      }
+    ]
+  },
+  "ice.shatter": {
+    "subtitle": "subtitles.cosmicwizard.ice.shatter",
+    "sounds": [
+      {
+        "name": "minecraft:block.glass.break",
+        "type": "event"
+      }
+    ]
+  },
+  "fire.charge": {
+    "subtitle": "subtitles.cosmicwizard.fire.charge",
+    "sounds": [
+      {
+        "name": "minecraft:item.firecharge.use",
+        "type": "event"
+      }
+    ]
+  },
+  "fire.shoot": {
+    "subtitle": "subtitles.cosmicwizard.fire.shoot",
+    "sounds": [
+      {
+        "name": "minecraft:entity.ghast.shoot",
+        "type": "event"
+      }
+    ]
+  },
+  "fire.explode": {
+    "subtitle": "subtitles.cosmicwizard.fire.explode",
+    "sounds": [
+      {
+        "name": "minecraft:entity.generic.explode",
+        "type": "event"
+      }
+    ]
+  },
+  "lightning.warning": {
+    "subtitle": "subtitles.cosmicwizard.lightning.warning",
+    "sounds": [
+      {
+        "name": "minecraft:block.conduit.attack.target",
+        "type": "event"
+      }
+    ]
+  },
+  "lightning.strike": {
+    "subtitle": "subtitles.cosmicwizard.lightning.strike",
+    "sounds": [
+      {
+        "name": "minecraft:entity.lightning_bolt.impact",
+        "type": "event"
+      }
+    ]
+  },
+  "staff.burst": {
+    "subtitle": "subtitles.cosmicwizard.staff.burst",
+    "sounds": [
+      {
+        "name": "minecraft:entity.wind_charge.wind_burst",
+        "type": "event"
+      }
+    ]
+  },
+  "transform.collapse": {
+    "subtitle": "subtitles.cosmicwizard.transform.collapse",
+    "sounds": [
+      {
+        "name": "minecraft:entity.player.big_fall",
+        "type": "event"
+      }
+    ]
+  },
+  "transform.staff_break": {
+    "subtitle": "subtitles.cosmicwizard.transform.staff_break",
+    "sounds": [
+      {
+        "name": "minecraft:entity.item.break",
+        "type": "event"
+      }
+    ]
+  },
+  "transform.rise": {
+    "subtitle": "subtitles.cosmicwizard.transform.rise",
+    "sounds": [
+      {
+        "name": "minecraft:block.portal.trigger",
+        "type": "event"
+      }
+    ]
+  },
+  "transform.complete": {
+    "subtitle": "subtitles.cosmicwizard.transform.complete",
+    "sounds": [
+      {
+        "name": "minecraft:block.end_portal.spawn",
+        "type": "event"
+      }
+    ]
+  },
+  "punch.charge": {
+    "subtitle": "subtitles.cosmicwizard.punch.charge",
+    "sounds": [
+      {
+        "name": "minecraft:entity.warden.sonic_charge",
+        "type": "event"
+      }
+    ]
+  },
+  "punch.hit": {
+    "subtitle": "subtitles.cosmicwizard.punch.hit",
+    "sounds": [
+      {
+        "name": "minecraft:item.mace.smash_ground",
+        "type": "event"
+      }
+    ]
+  },
+  "star.shoot": {
+    "subtitle": "subtitles.cosmicwizard.star.shoot",
+    "sounds": [
+      {
+        "name": "minecraft:entity.shulker.shoot",
+        "type": "event"
+      }
+    ]
+  },
+  "star.hit": {
+    "subtitle": "subtitles.cosmicwizard.star.hit",
+    "sounds": [
+      {
+        "name": "minecraft:entity.firework_rocket.twinkle",
+        "type": "event"
+      }
+    ]
+  },
+  "portal.open": {
+    "subtitle": "subtitles.cosmicwizard.portal.open",
+    "sounds": [
+      {
+        "name": "minecraft:block.respawn_anchor.set_spawn",
+        "type": "event"
+      }
+    ]
+  },
+  "portal.travel": {
+    "subtitle": "subtitles.cosmicwizard.portal.travel",
+    "sounds": [
+      {
+        "name": "minecraft:entity.enderman.teleport",
+        "type": "event"
+      }
+    ]
+  },
+  "portal.close": {
+    "subtitle": "subtitles.cosmicwizard.portal.close",
+    "sounds": [
+      {
+        "name": "minecraft:block.respawn_anchor.deplete",
+        "type": "event"
+      }
+    ]
+  }
+}

@@ -1,0 +1,45 @@
+package com.cosmicwizard.network;
+
+import com.cosmicwizard.CosmicWizardMod;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraftforge.network.Channel.VersionTest;
+import net.minecraftforge.network.ChannelBuilder;
+import net.minecraftforge.network.PacketDistributor;
+import net.minecraftforge.network.SimpleChannel;
+
+/**
+ * Two messages:
+ *  - {@link OpenCorePacket}   server -> client: "open the Star Portal Core menu, these dimensions exist"
+ *  - {@link CreatePortalPacket} client -> server: "please open a portal to these coordinates"
+ */
+public final class Network {
+    private Network() {}
+
+    private static final int PROTOCOL_VERSION = 1;
+
+    public static final SimpleChannel CHANNEL = ChannelBuilder
+            .named(CosmicWizardMod.id("main"))
+            .clientAcceptedVersions(VersionTest.exact(PROTOCOL_VERSION))
+            .serverAcceptedVersions(VersionTest.exact(PROTOCOL_VERSION))
+            .networkProtocolVersion(PROTOCOL_VERSION)
+            .simpleChannel()
+                .play()
+                    .serverbound()
+                        .addMain(CreatePortalPacket.class, CreatePortalPacket.STREAM_CODEC, CreatePortalPacket::handle)
+                    .clientbound()
+                        .addMain(OpenCorePacket.class, OpenCorePacket.STREAM_CODEC, OpenCorePacket::handle)
+            .build();
+
+    /** Called while the game loads, so the channel exists before anybody connects. */
+    public static void init() {
+        CosmicWizardMod.LOGGER.debug("Cosmic Wizard network channel ready: {}", CHANNEL.getName());
+    }
+
+    public static void sendToServer(Object message) {
+        CHANNEL.send(message, PacketDistributor.SERVER.noArg());
+    }
+
+    public static void sendToPlayer(ServerPlayer player, Object message) {
+        CHANNEL.send(message, PacketDistributor.PLAYER.with(player));
+    }
+}

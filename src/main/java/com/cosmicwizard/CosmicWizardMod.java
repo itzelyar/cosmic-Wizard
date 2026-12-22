@@ -1,0 +1,126 @@
+package com.cosmicwizard;
+
+import com.cosmicwizard.entity.CosmicFireball;
+import com.cosmicwizard.entity.CosmicWizard;
+import com.cosmicwizard.entity.IcePrison;
+import com.cosmicwizard.entity.StarBolt;
+import com.cosmicwizard.entity.StarPortal;
+import com.cosmicwizard.item.StarPortalCoreItem;
+import com.cosmicwizard.network.Network;
+import com.mojang.logging.LogUtils;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.item.CreativeModeTabs;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.Rarity;
+import net.minecraft.world.item.SpawnEggItem;
+import net.minecraftforge.event.BuildCreativeModeTabContentsEvent;
+import net.minecraftforge.event.entity.EntityAttributeCreationEvent;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.config.ModConfig;
+import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
+import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
+import net.minecraftforge.registries.DeferredRegister;
+import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraftforge.registries.RegistryObject;
+import org.slf4j.Logger;
+
+/**
+ * Cosmic Wizard: a two-phase boss that lives in a mansion, and the Star Portal Core he drops.
+ * Everything you may want to tune (damage, cooldowns, portal destinations...) is in {@link Config}.
+ */
+@Mod(CosmicWizardMod.MODID)
+public final class CosmicWizardMod {
+    public static final String MODID = "cosmicwizard";
+    public static final Logger LOGGER = LogUtils.getLogger();
+
+    public static final DeferredRegister<Item> ITEMS = DeferredRegister.create(ForgeRegistries.ITEMS, MODID);
+    public static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(ForgeRegistries.ENTITY_TYPES, MODID);
+
+    // ------------------------------------------------------------------ entities
+
+    /** The boss. The size is for scale 1.0; his scale attribute makes him a bit bigger than a player. */
+    public static final RegistryObject<EntityType<CosmicWizard>> COSMIC_WIZARD = ENTITIES.register("cosmic_wizard",
+            () -> EntityType.Builder.of(CosmicWizard::new, MobCategory.MONSTER)
+                    .sized(0.7F, 1.95F)
+                    .fireImmune()
+                    .clientTrackingRange(12)
+                    .build(ENTITIES.key("cosmic_wizard")));
+
+    /** A blue star-shaped portal. Used by the boss (portal punch, portal step) and by the Star Portal Core. */
+    public static final RegistryObject<EntityType<StarPortal>> STAR_PORTAL = ENTITIES.register("star_portal",
+            () -> EntityType.Builder.<StarPortal>of(StarPortal::new, MobCategory.MISC)
+                    .sized(2.4F, 2.8F)
+                    .fireImmune()
+                    .clientTrackingRange(10)
+                    .build(ENTITIES.key("star_portal")));
+
+    /** The block of ice that holds you in place. */
+    public static final RegistryObject<EntityType<IcePrison>> ICE_PRISON = ENTITIES.register("ice_prison",
+            () -> EntityType.Builder.<IcePrison>of(IcePrison::new, MobCategory.MISC)
+                    .sized(1.3F, 2.4F)
+                    .fireImmune()
+                    .clientTrackingRange(8)
+                    .build(ENTITIES.key("ice_prison")));
+
+    public static final RegistryObject<EntityType<CosmicFireball>> COSMIC_FIREBALL = ENTITIES.register("cosmic_fireball",
+            () -> EntityType.Builder.<CosmicFireball>of(CosmicFireball::new, MobCategory.MISC)
+                    .sized(0.9F, 0.9F)
+                    .fireImmune()
+                    .clientTrackingRange(8)
+                    .build(ENTITIES.key("cosmic_fireball")));
+
+    public static final RegistryObject<EntityType<StarBolt>> STAR_BOLT = ENTITIES.register("star_bolt",
+            () -> EntityType.Builder.<StarBolt>of(StarBolt::new, MobCategory.MISC)
+                    .sized(0.45F, 0.45F)
+                    .fireImmune()
+                    .clientTrackingRange(8)
+                    .build(ENTITIES.key("star_bolt")));
+
+    // ------------------------------------------------------------------ items
+
+    /** Dropped by The Cosmic Wizard: opens a star portal to any coordinates in any dimension. */
+    public static final RegistryObject<Item> STAR_PORTAL_CORE = ITEMS.register("star_portal_core",
+            () -> new StarPortalCoreItem(new Item.Properties()
+                    .setId(ITEMS.key("star_portal_core"))
+                    .durability(StarPortalCoreItem.DURABILITY)
+                    .repairable(Items.ECHO_SHARD)
+                    .fireResistant()
+                    .rarity(Rarity.EPIC)));
+
+    /** Spawn egg for creative mode. */
+    public static final RegistryObject<Item> WIZARD_SPAWN_EGG = ITEMS.register("cosmic_wizard_spawn_egg",
+            () -> new SpawnEggItem(new Item.Properties()
+                    .setId(ITEMS.key("cosmic_wizard_spawn_egg"))
+                    .spawnEgg(COSMIC_WIZARD.get())));
+
+    public static Identifier id(String path) {
+        return Identifier.fromNamespaceAndPath(MODID, path);
+    }
+
+    public CosmicWizardMod(FMLJavaModLoadingContext context) {
+        var modBusGroup = context.getModBusGroup();
+        ENTITIES.register(modBusGroup);
+        ITEMS.register(modBusGroup);
+        ModSounds.SOUNDS.register(modBusGroup);
+        FMLCommonSetupEvent.getBus(modBusGroup).addListener(event -> Network.init());
+
+        EntityAttributeCreationEvent.BUS.addListener(e -> {
+            e.put(COSMIC_WIZARD.get(), CosmicWizard.createAttributes().build());
+        });
+        BuildCreativeModeTabContentsEvent.BUS.addListener(CosmicWizardMod::addCreative);
+
+        // creates config/cosmicwizard-common.toml
+        context.registerConfig(ModConfig.Type.COMMON, Config.SPEC);
+    }
+
+    private static void addCreative(BuildCreativeModeTabContentsEvent event) {
+        if (event.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) {
+            event.accept(STAR_PORTAL_CORE);
+        } else if (event.getTabKey() == CreativeModeTabs.SPAWN_EGGS) {
+            event.accept(WIZARD_SPAWN_EGG);
+        }
+    }
+}
