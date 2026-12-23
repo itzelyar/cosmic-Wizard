@@ -1,6 +1,6 @@
 # Cosmic Wizard
 
-A Forge mod for **Minecraft 26.2** (Forge **65.1.10**, Java 25). It adds a boss with two phases, the mansion he lives in, his statues that come to life, **The Cosmic Soul Wizard** who is made of their dust, and the **Star Portal Core**.
+A Forge mod for **Minecraft 26.2** (Forge **65.1.10**, Java 25). It adds a boss with two phases, the mansion he lives in, his statues that come to life, **The Cosmic Soul Wizard** who is made of their dust, the **Star Portal Core** and the **Cosmic Staff**.
 
 **The whole story:** The Wizard → The Cosmic Wizard → 6 stone Wizards and the Sentinel → their cosmic dust circles in the middle of the hall → **The Cosmic Soul Wizard** → his last 32 stone Wizards.
 
@@ -78,7 +78,28 @@ He can do **everything The Cosmic Wizard can do**, with 40% shorter pauses, and 
 
 If he punches you into another dimension, his helpers turn to dust and come out of the ground again where he arrives.
 
-He drops a **Nether Star**, 2-4 netherite ingots, 8-16 diamonds, 1-2 enchanted golden apples, 4-8 echo shards and even more experience.
+He drops **2-6 Cosmic Dust**, a **Nether Star**, 2-4 netherite ingots, 8-16 diamonds, 1-2 enchanted golden apples, 4-8 echo shards and even more experience.
+
+## Cosmic Staff
+Craft it with what the Cosmic Soul Wizard drops:
+
+| | | |
+|---|---|---|
+| | Cosmic Dust | Nether Star |
+| | Stick | Cosmic Dust |
+| Stick | | |
+
+**Right-click** casts the spell. Hold **Ctrl and scroll** to pick another one. The bar on the left shows your spells, a dark one isn't ready yet. The staff never breaks.
+
+| Spell | What it does | Ready again after |
+|---|---|---|
+| **Ice Prison** | Freezes every enemy within 3 blocks of the place you look at for 5 seconds (6 damage). You can hit them through the ice. Bosses can't be frozen. | 6 s |
+| **Super Fireball** | A huge fireball: 40 damage, and 20 for every enemy in the big explosion. It never breaks blocks. | 2 s |
+| **Golden Shield** | **Hold** right-click. Blocks everything from all sides. After 100 damage it breaks. | 5 s, only if it broke |
+| **Lightning Storm** | 12 bolts one after the other, 10 damage each. They follow the place you look at and find enemies near it. | 8 s |
+| **Stone Wizards** | 8 stone Wizards fight for you (40 health, 10 damage). After 32 seconds they disappear. | when all 8 are dead or gone |
+
+Your magic never hurts you, your pets or your own stone Wizards, and explosions leave villagers and animals alone. It works against The Wizard and all the others too. If your shield blocks his fists, he is stunned.
 
 ## Star Portal Core
 Right-click opens a menu:
@@ -110,6 +131,8 @@ The mansion spawns in new chunks in plains, sunflower plains, meadows, forests (
 | `/locate structure cosmicwizard:wizard_mansion` | find the nearest mansion |
 | `/place structure cosmicwizard:wizard_mansion` | build a mansion where you stand (with the boss inside) |
 | `/give @s cosmicwizard:star_portal_core` | get the Star Portal Core |
+| `/give @s cosmicwizard:cosmic_staff` | get the Cosmic Staff |
+| `/give @s cosmicwizard:cosmic_dust 2` | get Cosmic Dust |
 
 All of them ignore players in Creative mode, so use `/gamemode survival` to fight. New mansions only appear in chunks nobody has visited before, and old mansions don't change.
 
@@ -137,6 +160,7 @@ Start the game once with the mod, then open **`config/cosmicwizard-common.toml`*
 | The Cosmic Soul Wizard | `[soul_wizard]` | `enabled` (true), `health` (300), `pauseFactor` (0.6), `barColor` (RED) |
 | **His stone Wizards** | `[soul_wizard]` | `stoneWizards` (4, 8, 16, 32), `atDamagePercent` (0, 50, 75, 95), `stoneWizardHealth` (20) |
 | His Sentinel | `[soul_wizard]` | `buildsSentinels` (true), `sentinelCooldownSeconds` (35), `sentinelHealth` (80), `sentinelFistDamage` (40), `sentinelShockwaveDamage` (20) |
+| **Cosmic Staff** | `[cosmic_staff]` | damage, cooldown and size of every spell, `stoneWizards` (8), `stoneWizardSeconds` (32), `shieldStrength` (100) |
 | Star Portal Core | `[star_portal_core]` | `cooldownSeconds` (10), `durabilityPerPortal` (1, 0 = never wears out), `portalSeconds` (30), `blockedDimensions` (empty) |
 
 Lunge, lightning, portal punch and staff burst do less damage on Easy and more on Hard, like normal mobs. Everything else does exactly the number from the config on every difficulty. Armor helps against all of it.
@@ -163,11 +187,17 @@ Is your computer too slow for 32 stone Wizards? Change `stoneWizards`, for examp
 | `entity/Magic` | small tools they all share, and the golden colors |
 | `entity/StarPortal`, `portal/PortalTravel` | the star portals, safe landing, destinations |
 | `entity/IcePrison`, `CosmicFireball`, `CosmicBlock`, `StarBolt` | what he conjures |
+| `item/CosmicStaffItem`, `StaffSpell` | the staff: selected spell and cooldowns |
+| `entity/StaffMagic`, `StaffShield` | what the spells of the staff do |
+| `client/StaffHud` | the spell bar, Ctrl + scroll |
 | `item/StarPortalCoreItem` | the item and all the checks on the server |
-| `network/` | the two packets (`SimpleChannel`) between the menu and the server |
+| `network/` | the three packets (`SimpleChannel`) between the menu and the server |
 | `client/` | models, renderers, the golden shield and the menu |
 
 ## Changes
+**1.4.0**
+- The Cosmic Soul Wizard drops 2-6 **Cosmic Dust**. Craft the **Cosmic Staff** with it: Ice Prison, Super Fireball, Golden Shield, Lightning Storm and 8 stone Wizards that fight for you.
+
 **1.3.0**
 - **The Cosmic Soul Wizard:** the dust of the 6 stone Wizards and the Sentinel circles in the middle of the hall. When all are dead it comes together, and he is back. He calls 4, 8, 16 and 32 stone Wizards, builds a Sentinel out of the ground, and dies when his energy is used up.
 - He stays on his knees while he breaks the staff, he doesn't stand up anymore.

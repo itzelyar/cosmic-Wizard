@@ -13,10 +13,13 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ExperienceOrb;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -39,6 +42,10 @@ public class StatueWizard extends StatueMob {
     private int castPause = 30;
     private int strafeSide = 1;
     private int strafeTicks;
+    /** For friends: the game time when it disappears. */
+    private long vanishAt;
+    /** For friends: so long it takes until one stands there and is awake. */
+    static final int ARRIVE_TICKS = 34;
 
     public StatueWizard(EntityType<? extends StatueWizard> type, Level level) {
         super(type, level);
@@ -71,6 +78,7 @@ public class StatueWizard extends StatueMob {
 
     @Override
     protected Component getTypeName() {
+        if (this.isFriend()) return Component.translatable("entity.cosmicwizard.statue_wizard.friend");
         return Component.translatable(this.isStatue() ? "entity.cosmicwizard.statue_wizard.statue" : "entity.cosmicwizard.statue_wizard");
     }
 
@@ -83,15 +91,17 @@ public class StatueWizard extends StatueMob {
     // ------------------------------------------------------------------ the Cosmic Soul Wizard calls it out of the ground
 
     /** A free place for one more, up to 13 blocks from the middle and not right on top of somebody. */
-    static Vec3 findSpot(ServerLevel level, Vec3 middle) {
+    static Vec3 findSpot(ServerLevel level, Vec3 middle) { return findSpot(level, middle, 3.0, 13.0); }
+
+    static Vec3 findSpot(ServerLevel level, Vec3 middle, double from, double to) {
         Vec3 crowded = null;
         for (int tries = 0; tries < 16; tries++) {
-            Vec3 spot = PortalTravel.spotNear(level, middle, 3.0, 13.0, level.getRandom());
+            Vec3 spot = PortalTravel.spotNear(level, middle, from, to, level.getRandom());
             if (spot == null) break;
             if (crowded == null) crowded = spot;
             AABB around = new AABB(spot, spot).inflate(1.2, 3.0, 1.2); // also those that are still below the ground
             boolean free = level.getEntitiesOfClass(StatueMob.class, around).isEmpty();
-            for (ServerPlayer player : level.players()) free &= player.position().distanceTo(spot) > 2.5;
+            for (ServerPlayer player : level.players()) free &= player.position().distanceTo(spot) > Math.min(2.5, from);
             if (free) return spot;
         }
         return crowded == null ? middle : crowded;
@@ -105,6 +115,87 @@ public class StatueWizard extends StatueMob {
         wizard.setHealth(wizard.getMaxHealth());
         Finale.place(level, wizard, spot, lookAt, 2.4, 24);
         return wizard;
+    }
+
+    // ------------------------------------------------------------------ a player with the Cosmic Staff calls it
+
+    static StatueWizard callFriend(ServerLevel level, Vec3 spot, ServerPlayer player, int ticks) {
+        StatueWizard wizard = new StatueWizard(CosmicWizardMod.STATUE_WIZARD.get(), level);
+        wizard.setFriend(player.getUUID());
+        wizard.vanishAt = level.getGameTime() + ticks;
+        wizard.setBase(Attributes.MAX_HEALTH, Config.STAFF_WIZARD_HEALTH.get());
+        wizard.setHealth(wizard.getMaxHealth());
+        StaffMagic.remember(player.getUUID(), wizard);
+        Finale.place(level, wizard, spot, spot.add(player.getLookAngle().x, 0.0, player.getLookAngle().z), 2.4, 20);
+        return wizard;
+    }
+
+    /** The player it fights for, or null if he isn't here. */
+    private ServerPlayer caller(ServerLevel level) {
+        return this.isFriend() && level.getEntity(this.getFriend()) instanceof ServerPlayer player ? player : null;
+    }
+
+    /** Friends only hurt enemies of their player: their bolts fly past his cows and villagers. */
+    boolean mayFight(LivingEntity e) {
+        ServerPlayer player = this.level() instanceof ServerLevel level ? this.caller(level) : null;
+        return e != this && player != null && StaffMagic.isFoe(player, e);
+    }
+
+    /** The one its player fights with, or else the nearest enemy. */
+    private LivingEntity findFoe(ServerLevel level) {
+        LivingEntity now = this.getTarget();
+        if (now != null && (now.level() != level || !this.mayFight(now) || this.distanceTo(now) > 34.0F)) now = null;
+        if (now == null || this.tickCount % 15 == 0) {
+            ServerPlayer player = this.caller(level);
+            double best = Double.MAX_VALUE;
+            now = null;
+            if (player != null) {
+                for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(26.0, 12.0, 26.0), e -> StaffMagic.isFoe(player, e))) {
+                    double d = this.distanceTo(e) + (e == player.getLastHurtMob() ? -14.0 : 0.0) + (this.hasLineOfSight(e) ? 0.0 : 12.0);
+                    if (d < best) {
+                        now = e;
+                        best = d;
+                    }
+                }
+            }
+        }
+        if (this.getTarget() != now) this.setTarget(now);
+        return now;
+    }
+
+    /** Nobody to fight: stays close to its player. */
+    private void follow(ServerLevel level) {
+        ServerPlayer player = this.caller(level);
+        if (player == null || this.tickCount % 10 != 0) return;
+        double distance = this.distanceTo(player);
+        if (distance > 24.0 && player.onGround()) {
+            Vec3 spot = findSpot(level, player.position(), 2.0, 5.0);
+            this.teleportTo(spot.x, spot.y, spot.z);
+        } else if (distance > 6.0) {
+            this.getNavigation().moveTo(player, 1.2);
+        } else {
+            this.getNavigation().stop();
+        }
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (!this.isFriend() || this.isRemoved() || !(this.level() instanceof ServerLevel level)) return;
+        StaffMagic.remember(this.getFriend(), this); // also after the game was closed and opened again
+        if (level.getGameTime() >= this.vanishAt && this.isAlive()) this.crumble(level);
+    }
+
+    @Override
+    public void addAdditionalSaveData(ValueOutput out) {
+        super.addAdditionalSaveData(out);
+        out.putLong("VanishAt", this.vanishAt);
+    }
+
+    @Override
+    public void readAdditionalSaveData(ValueInput in) {
+        super.readAdditionalSaveData(in);
+        this.vanishAt = in.getLongOr("VanishAt", 0L);
     }
 
     /** The Cosmic Soul Wizard is dead, but the ones he has called are still here. Tells you how many are left. */
@@ -148,11 +239,12 @@ public class StatueWizard extends StatueMob {
     @Override
     protected void fight(ServerLevel level) {
         if (this.flyTicks > 0) this.tickFlying();
-        ServerPlayer target = this.nearestPlayer(level, 48.0);
+        LivingEntity target = this.isFriend() ? this.findFoe(level) : this.nearestPlayer(level, 48.0);
         if (target == null) {
             this.castTicks = 0;
             if (this.flyTicks <= 0) this.setStatuePose(CosmicWizard.POSE_IDLE);
-            this.getNavigation().stop();
+            if (this.isFriend()) this.follow(level);
+            else this.getNavigation().stop();
             return;
         }
         if (this.castTicks > 0) {
@@ -172,7 +264,7 @@ public class StatueWizard extends StatueMob {
     }
 
     /** Its staff lights up, then a golden bolt comes out of it. */
-    private void cast(ServerLevel level, ServerPlayer target) {
+    private void cast(ServerLevel level, LivingEntity target) {
         this.turnTo(target, 30.0F);
         if (this.flyTicks <= 0) {
             this.getNavigation().stop();
@@ -188,11 +280,15 @@ public class StatueWizard extends StatueMob {
         StarBolt.shoot(level, this, tip, target.getBoundingBox().getCenter(), 1.05F);
         this.play(ModSounds.STATUE_SHOOT, 1.2F, 1.2F + this.random.nextFloat() * 0.2F);
         this.castTicks = 0;
+        if (this.isFriend()) { // it doesn't have much time
+            this.castPause = 20 + this.random.nextInt(25);
+            return;
+        }
         int others = level.getEntitiesOfClass(StatueWizard.class, this.getBoundingBox().inflate(24.0, 12.0, 24.0), StatueMob::isAwake).size() - 1;
         this.castPause = 45 + this.random.nextInt(40) + Math.max(0, others - 5) * 5; // 32 at once would be a wall of bolts
     }
 
-    private void walkAround(ServerPlayer target) {
+    private void walkAround(LivingEntity target) {
         double distance = this.distanceTo(target);
         if (distance > 13.0 || !this.hasLineOfSight(target)) {
             if (this.tickCount % 10 == 0) this.getNavigation().moveTo(target, 1.0);

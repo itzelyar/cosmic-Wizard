@@ -8,14 +8,15 @@ import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.network.SimpleChannel;
 
 /**
- * Two messages:
+ * Three messages:
  *  - {@link OpenCorePacket}   server -> client: "open the Star Portal Core menu, these dimensions exist"
  *  - {@link CreatePortalPacket} client -> server: "please open a portal to these coordinates"
+ *  - {@link SelectSpellPacket} client -> server: "I want another spell on my Cosmic Staff"
  */
 public final class Network {
     private Network() {}
 
-    private static final int PROTOCOL_VERSION = 1;
+    private static final int PROTOCOL_VERSION = 2;
 
     public static final SimpleChannel CHANNEL = ChannelBuilder
             .named(CosmicWizardMod.id("main"))
@@ -26,6 +27,7 @@ public final class Network {
                 .play()
                     .serverbound()
                         .addMain(CreatePortalPacket.class, CreatePortalPacket.STREAM_CODEC, CreatePortalPacket::handle)
+                        .addMain(SelectSpellPacket.class, SelectSpellPacket.STREAM_CODEC, SelectSpellPacket::handle)
                     .clientbound()
                         .addMain(OpenCorePacket.class, OpenCorePacket.STREAM_CODEC, OpenCorePacket::handle)
             .build();

@@ -324,9 +324,10 @@ public class CosmicWizard extends Monster {
 
     /** The Wizard, everything he conjures, and his statues: they never hurt each other. */
     public static boolean isCosmic(Entity e) {
-        return e instanceof CosmicWizard || e instanceof StatueMob || e instanceof StarPortal || e instanceof IcePrison
+        if (e instanceof StatueMob statue) return !statue.isFriend(); // the ones from a Cosmic Staff fight for a player
+        return e instanceof CosmicWizard || e instanceof StarPortal || e instanceof IcePrison
                 || e instanceof CosmicFireball || e instanceof StarBolt || e instanceof CosmicBlock
-                || e instanceof FlyingWeapon || e instanceof CosmicEnergy || e instanceof CosmicDust || e instanceof Shockwave;
+                || e instanceof StaffShield || e instanceof FlyingWeapon || e instanceof CosmicEnergy || e instanceof CosmicDust || e instanceof Shockwave;
     }
 
     /** Something his attacks can hit: survival players and other mobs. */

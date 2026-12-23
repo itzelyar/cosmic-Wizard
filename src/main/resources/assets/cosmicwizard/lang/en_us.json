@@ -140,5 +140,18 @@
   "subtitles.cosmicwizard.star.hit": "Star bursts",
   "subtitles.cosmicwizard.portal.open": "Star portal opens",
   "subtitles.cosmicwizard.portal.travel": "Something travels",
-  "subtitles.cosmicwizard.portal.close": "Star portal closes"
+  "subtitles.cosmicwizard.portal.close": "Star portal closes",
+  "item.cosmicwizard.cosmic_dust": "Cosmic Dust",
+  "item.cosmicwizard.cosmic_staff": "Cosmic Staff",
+  "entity.cosmicwizard.staff_shield": "Golden Shield",
+  "entity.cosmicwizard.statue_wizard.friend": "Loyal Stone Wizard",
+  "spell.cosmicwizard.ice": "Ice Prison",
+  "spell.cosmicwizard.fireball": "Super Fireball",
+  "spell.cosmicwizard.shield": "Golden Shield",
+  "spell.cosmicwizard.lightning": "Lightning Storm",
+  "spell.cosmicwizard.wizards": "Stone Wizards",
+  "tooltip.cosmicwizard.staff.use": "Right-click: cast the spell (hold it for the shield)",
+  "tooltip.cosmicwizard.staff.switch": "Hold Ctrl and scroll: another spell",
+  "message.cosmicwizard.staff.wait": "%1$s: ready in %2$s s",
+  "message.cosmicwizard.staff.still_here": "%s of your stone Wizards are still here"
 }

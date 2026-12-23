@@ -1,0 +1,47 @@
+package com.cosmicwizard.item;
+
+import com.cosmicwizard.Config;
+import com.cosmicwizard.CosmicWizardMod;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.resources.Identifier;
+
+/** The five spells of the Cosmic Staff, in the order of the spell bar. */
+public enum StaffSpell {
+    ICE("ice", 0x7FE0FF),
+    FIREBALL("fireball", 0xFF7A1E),
+    SHIELD("shield", 0xFFC83C),
+    LIGHTNING("lightning", 0xFFF27A),
+    WIZARDS("wizards", 0xB9B4C8);
+
+    private final String id;
+    private final int color;
+
+    StaffSpell(String id, int color) {
+        this.id = id;
+        this.color = color;
+    }
+
+    public int color() { return this.color; }
+
+    /** The picture in the spell bar. */
+    public Identifier icon() { return CosmicWizardMod.id("textures/gui/spell/" + this.id + ".png"); }
+
+    public MutableComponent displayName() { return Component.translatable("spell.cosmicwizard." + this.id); }
+
+    /** Ticks until it can be used again. The shield only has to rest when it was broken. */
+    public int cooldown() {
+        return switch (this) {
+            case ICE -> Config.ticks(Config.STAFF_ICE_COOLDOWN);
+            case FIREBALL -> Config.ticks(Config.STAFF_FIREBALL_COOLDOWN);
+            case SHIELD -> Config.ticks(Config.STAFF_SHIELD_COOLDOWN);
+            case LIGHTNING -> Config.ticks(Config.STAFF_LIGHTNING_COOLDOWN);
+            case WIZARDS -> Config.ticks(Config.STAFF_WIZARD_SECONDS);
+        };
+    }
+
+    public static StaffSpell byIndex(int index) {
+        StaffSpell[] all = values();
+        return all[Math.floorMod(index, all.length)];
+    }
+}

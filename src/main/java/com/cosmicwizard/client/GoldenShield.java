@@ -34,6 +34,7 @@ final class GoldenShield {
         // grows when it appears, shrinks when he lowers it; when it breaks it bursts outwards and fades
         float scale = state.shieldBroken ? 1.0F + (1.0F - s) * 0.7F : s * s * (3.0F - 2.0F * s);
         float alpha = state.shieldBroken ? s : Math.min(1.0F, s * 1.5F);
+        alpha *= state.shieldAlpha;
         float age = state.ageInTicks, flash = state.shieldFlash;
         Vec3 d = state.shieldDirection;
         float damage = 1.0F - state.shieldPower;

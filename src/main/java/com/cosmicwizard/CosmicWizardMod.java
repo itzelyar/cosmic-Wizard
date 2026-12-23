@@ -11,13 +11,18 @@ import com.cosmicwizard.entity.IcePrison;
 import com.cosmicwizard.entity.Sentinel;
 import com.cosmicwizard.entity.Shockwave;
 import com.cosmicwizard.entity.SoulWizard;
+import com.cosmicwizard.entity.StaffMagic;
+import com.cosmicwizard.entity.StaffShield;
 import com.cosmicwizard.entity.StarBolt;
 import com.cosmicwizard.entity.StarPortal;
 import com.cosmicwizard.entity.StatueWizard;
+import com.cosmicwizard.item.CosmicStaffItem;
 import com.cosmicwizard.item.StarPortalCoreItem;
 import com.cosmicwizard.network.Network;
 import com.mojang.logging.LogUtils;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.Identifier;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.item.CreativeModeTabs;
@@ -25,8 +30,10 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.SpawnEggItem;
+import net.minecraft.world.item.component.BlocksAttacks;
 import net.minecraftforge.event.BuildCreativeModeTabContentsEvent;
 import net.minecraftforge.event.entity.EntityAttributeCreationEvent;
+import net.minecraftforge.event.entity.living.ShieldBlockEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.config.ModConfig;
 import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
@@ -35,6 +42,10 @@ import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
 import org.slf4j.Logger;
+
+import java.util.List;
+import java.util.Optional;
+import java.util.function.Consumer;
 
 /**
  * Cosmic Wizard: a two-phase boss that lives in a mansion, his statues that wake up when he dies, the Cosmic Soul Wizard
@@ -166,7 +177,37 @@ public final class CosmicWizardMod {
                     .updateInterval(Integer.MAX_VALUE)
                     .build(ENTITIES.key("flying_weapon")));
 
+    /** The golden shield in front of a player with the Cosmic Staff. */
+    public static final RegistryObject<EntityType<StaffShield>> STAFF_SHIELD = ENTITIES.register("staff_shield",
+            () -> EntityType.Builder.<StaffShield>of(StaffShield::new, MobCategory.MISC)
+                    .sized(3.0F, 3.0F)
+                    .fireImmune()
+                    .clientTrackingRange(8)
+                    .updateInterval(2)
+                    .build(ENTITIES.key("staff_shield")));
+
     // ------------------------------------------------------------------ items
+
+    /** Dropped by the Cosmic Soul Wizard. */
+    public static final RegistryObject<Item> COSMIC_DUST_ITEM = ITEMS.register("cosmic_dust",
+            () -> new Item(new Item.Properties().setId(ITEMS.key("cosmic_dust")).fireResistant().rarity(Rarity.RARE)));
+
+    /** Ice, super fireball, golden shield, lightning and stone Wizards for you. It never breaks. */
+    public static final RegistryObject<Item> COSMIC_STAFF = ITEMS.register("cosmic_staff",
+            () -> new CosmicStaffItem(new Item.Properties()
+                    .setId(ITEMS.key("cosmic_staff"))
+                    .stacksTo(1)
+                    .fireResistant()
+                    .rarity(Rarity.EPIC)
+                    // while you hold it up it blocks like a shield, but from all sides
+                    .delayedComponent(DataComponents.BLOCKS_ATTACKS, context -> new BlocksAttacks(
+                            0.0F,
+                            0.0F,
+                            List.of(new BlocksAttacks.DamageReduction(360.0F, Optional.empty(), 0.0F, 1.0F)),
+                            new BlocksAttacks.ItemDamageFunction(3.0F, 1.0F, 1.0F),
+                            Optional.of(context.getOrThrow(DamageTypeTags.BYPASSES_SHIELD)),
+                            Optional.empty(),
+                            Optional.empty()))));
 
     /** Dropped by The Cosmic Wizard: opens a star portal to any coordinates in any dimension. */
     public static final RegistryObject<Item> STAR_PORTAL_CORE = ITEMS.register("star_portal_core",
@@ -221,6 +262,7 @@ public final class CosmicWizardMod {
             e.put(SOUL_WIZARD.get(), SoulWizard.createAttributes().build());
             e.put(GROUND_SENTINEL.get(), GroundSentinel.createAttributes().build());
         });
+        ShieldBlockEvent.BUS.addListener((Consumer<ShieldBlockEvent>) StaffMagic::onBlock);
         BuildCreativeModeTabContentsEvent.BUS.addListener(CosmicWizardMod::addCreative);
 
         // creates config/cosmicwizard-common.toml
@@ -230,6 +272,8 @@ public final class CosmicWizardMod {
     private static void addCreative(BuildCreativeModeTabContentsEvent event) {
         if (event.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) {
             event.accept(STAR_PORTAL_CORE);
+            event.accept(COSMIC_STAFF);
+            event.accept(COSMIC_DUST_ITEM);
         } else if (event.getTabKey() == CreativeModeTabs.SPAWN_EGGS) {
             event.accept(WIZARD_SPAWN_EGG);
             event.accept(STATUE_WIZARD_SPAWN_EGG);

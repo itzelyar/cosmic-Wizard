@@ -335,6 +335,58 @@ public final class Config {
             .defineListAllowEmpty("blockedDimensions", List.of(), o -> o instanceof String);
     static { B.pop(); }
 
+    // ------------------------------------------------------------------ cosmic staff
+    static { B.comment("The Cosmic Staff: crafted with the cosmic dust of the Cosmic Soul Wizard").push("cosmic_staff"); }
+    public static final ForgeConfigSpec.DoubleValue STAFF_ICE_DAMAGE = B
+            .comment("Ice: damage when it freezes somebody")
+            .defineInRange("iceDamage", 6.0, 0.0, 1000.0);
+    public static final ForgeConfigSpec.DoubleValue STAFF_ICE_SECONDS = B
+            .comment("How long your enemies are frozen")
+            .defineInRange("iceSeconds", 5.0, 0.5, 60.0);
+    public static final ForgeConfigSpec.DoubleValue STAFF_ICE_RADIUS = B
+            .comment("It freezes every enemy this close to the place you look at (blocks)")
+            .defineInRange("iceRadius", 3.0, 0.5, 16.0);
+    public static final ForgeConfigSpec.DoubleValue STAFF_ICE_COOLDOWN = B
+            .comment("Seconds until you can use it again")
+            .defineInRange("iceCooldownSeconds", 6.0, 0.0, 3600.0);
+    public static final ForgeConfigSpec.DoubleValue STAFF_FIREBALL_DAMAGE = B
+            .comment("Super fireball: damage of a direct hit. Everybody else in the explosion gets half")
+            .defineInRange("fireballDamage", 40.0, 0.0, 1000.0);
+    public static final ForgeConfigSpec.DoubleValue STAFF_FIREBALL_RADIUS = B
+            .comment("How big the explosion is (it never breaks blocks)")
+            .defineInRange("fireballRadius", 4.5, 0.5, 16.0);
+    public static final ForgeConfigSpec.DoubleValue STAFF_FIREBALL_COOLDOWN = B
+            .comment("Seconds until you can shoot again")
+            .defineInRange("fireballCooldownSeconds", 2.0, 0.0, 3600.0);
+    public static final ForgeConfigSpec.DoubleValue STAFF_SHIELD_STRENGTH = B
+            .comment("Golden shield: so much damage it blocks until it breaks. It repairs itself in 8 seconds")
+            .defineInRange("shieldStrength", 100.0, 1.0, 100000.0);
+    public static final ForgeConfigSpec.DoubleValue STAFF_SHIELD_COOLDOWN = B
+            .comment("Seconds until a broken shield is back")
+            .defineInRange("shieldCooldownSeconds", 5.0, 0.0, 3600.0);
+    public static final ForgeConfigSpec.IntValue STAFF_LIGHTNING_BOLTS = B
+            .comment("Lightning: bolts one after the other")
+            .defineInRange("lightningBolts", 12, 1, 100);
+    public static final ForgeConfigSpec.DoubleValue STAFF_LIGHTNING_DAMAGE = B
+            .comment("Damage per bolt")
+            .defineInRange("lightningDamage", 10.0, 0.0, 1000.0);
+    public static final ForgeConfigSpec.DoubleValue STAFF_LIGHTNING_COOLDOWN = B
+            .comment("Seconds until you can use it again")
+            .defineInRange("lightningCooldownSeconds", 8.0, 0.0, 3600.0);
+    public static final ForgeConfigSpec.IntValue STAFF_WIZARDS = B
+            .comment("How many stone Wizards you call")
+            .defineInRange("stoneWizards", 8, 1, 64);
+    public static final ForgeConfigSpec.DoubleValue STAFF_WIZARD_SECONDS = B
+            .comment("After this many seconds they disappear. You can't call new ones before all of them are dead or gone")
+            .defineInRange("stoneWizardSeconds", 32.0, 1.0, 3600.0);
+    public static final ForgeConfigSpec.DoubleValue STAFF_WIZARD_HEALTH = B
+            .comment("Health of each one")
+            .defineInRange("stoneWizardHealth", 40.0, 1.0, 1000.0);
+    public static final ForgeConfigSpec.DoubleValue STAFF_WIZARD_DAMAGE = B
+            .comment("Damage of their golden bolts")
+            .defineInRange("stoneWizardDamage", 10.0, 0.0, 1000.0);
+    static { B.pop(); }
+
     public static final ForgeConfigSpec SPEC = B.build();
 
     private static boolean isPositive(Object o) {

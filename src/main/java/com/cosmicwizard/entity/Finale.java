@@ -30,7 +30,7 @@ final class Finale {
 
     /** A statue of the mansion that is still made of stone. */
     private static boolean isWaiting(StatueMob statue) {
-        return statue.isStatue() && statue.getMaster() == null;
+        return statue.isStatue() && statue.getMaster() == null && !statue.isFriend();
     }
 
     /** from = where he died, center = where he has been waiting for you in his hall. */

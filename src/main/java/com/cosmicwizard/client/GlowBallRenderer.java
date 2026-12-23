@@ -13,7 +13,11 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
 
 /** A glowing picture that always looks at you and spins: the fireball and the shooting stars. */
-public class GlowBallRenderer<T extends Entity> extends EntityRenderer<T, EntityRenderState> {
+public class GlowBallRenderer<T extends Entity> extends EntityRenderer<T, GlowBallRenderer.State> {
+    public static class State extends EntityRenderState {
+        public float size = 1.0F;
+    }
+
     private final RenderType type;
     private final float half, height, spin;
     private final int frames;
@@ -29,18 +33,27 @@ public class GlowBallRenderer<T extends Entity> extends EntityRenderer<T, Entity
     }
 
     @Override
-    public EntityRenderState createRenderState() {
-        return new EntityRenderState();
+    public State createRenderState() {
+        return new State();
+    }
+
+    /** 1 = normal. */
+    protected float sizeOf(T entity) { return 1.0F; }
+
+    @Override
+    public void extractRenderState(T entity, State state, float partialTick) {
+        super.extractRenderState(entity, state, partialTick);
+        state.size = this.sizeOf(entity);
     }
 
     @Override
-    public void submit(EntityRenderState state, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState camera) {
+    public void submit(State state, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState camera) {
         int frame = Math.floorMod((int) (state.ageInTicks / 2.0F), this.frames);
         poseStack.pushPose();
         poseStack.translate(0.0F, this.height, 0.0F);
         poseStack.mulPose(camera.orientation);
         poseStack.mulPose(Axis.ZP.rotationDegrees(state.ageInTicks * this.spin));
-        Glow.square(poseStack, collector, 1, this.type, this.half, frame, this.frames, -1);
+        Glow.square(poseStack, collector, 1, this.type, this.half * state.size, frame, this.frames, -1);
         poseStack.popPose();
         super.submit(state, poseStack, collector, camera);
     }

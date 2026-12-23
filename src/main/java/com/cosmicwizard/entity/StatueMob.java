@@ -53,6 +53,8 @@ public abstract class StatueMob extends Monster {
     private UUID circle;         // the circle of cosmic dust in the middle of the mansion that waits for its energy
     private UUID master;         // the Cosmic Soul Wizard who has called it (statues of the mansion have none)
 
+    private UUID friend;         // the player with the Cosmic Staff who has called it: it fights for him
+
     // client: smooth animations
     public int poseFrom, poseTo;
     public float poseBlend = 1.0F, poseBlendO = 1.0F;
@@ -101,6 +103,15 @@ public abstract class StatueMob extends Monster {
 
     UUID getMaster() { return this.master; }
 
+    void setFriend(UUID player) { this.friend = player; }
+
+    /** True if it fights for a player. */
+    public boolean isFriend() { return this.friend != null; }
+
+    boolean isFriendOf(UUID player) { return player.equals(this.friend); }
+
+    UUID getFriend() { return this.friend; }
+
     /** It is dead: its piece of the cosmic energy flies back to the middle of the mansion. */
     protected void giveEnergyBack(ServerLevel level) {
         if (this.circle != null && level.getEntity(this.circle) instanceof CosmicDust dust) dust.collect(level, this);
@@ -120,6 +131,7 @@ public abstract class StatueMob extends Monster {
     /** Only the statues of the mansion have something inside. The ones he has called are pure magic: just a bit of experience. */
     @Override
     protected void dropAllDeathLoot(ServerLevel level, DamageSource source) {
+        if (this.isFriend()) return; // or you could farm them
         if (this.master == null) super.dropAllDeathLoot(level, source);
         else ExperienceOrb.award(level, this.position(), 5);
     }
@@ -196,7 +208,7 @@ public abstract class StatueMob extends Monster {
             }
             return;
         }
-        if (this.isStatue() && this.master != null && this.tickCount > 160) this.wakeUp(10); // his energy got lost on the way
+        if (this.isStatue() && (this.master != null || this.isFriend()) && this.tickCount > 160) this.wakeUp(10); // his energy got lost on the way
         if (this.getState() != WAKING) return;
         this.wakeLeft--;
         int done = this.getWakeTime() - this.wakeLeft;
@@ -272,7 +284,12 @@ public abstract class StatueMob extends Monster {
     public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
         if (source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return super.hurtServer(level, source, amount); // /kill and the void
         Entity attacker = source.getEntity();
-        if (attacker == null || CosmicWizard.isCosmic(attacker)) return false;
+        if (attacker == null) return false;
+        if (this.isFriend()) {
+            if (this.isFriendOf(attacker.getUUID()) || attacker instanceof StatueMob other && this.friend.equals(other.friend)) return false;
+        } else if (CosmicWizard.isCosmic(attacker)) {
+            return false;
+        }
         if (!this.isAwake()) { // stone
             this.play(ModSounds.STATUE_TOUCH, 0.8F, 0.8F + this.random.nextFloat() * 0.2F);
             return false;
@@ -312,6 +329,7 @@ public abstract class StatueMob extends Monster {
         out.putInt("RiseLeft", this.riseLeft);
         out.putDouble("RiseStep", this.riseStep);
         out.putString("Circle", this.circle == null ? "" : this.circle.toString());
+        out.putString("Friend", this.friend == null ? "" : this.friend.toString());
         out.putString("Master", this.master == null ? "" : this.master.toString());
     }
 
@@ -333,6 +351,7 @@ public abstract class StatueMob extends Monster {
         this.riseStep = in.getDoubleOr("RiseStep", 0.0);
         this.circle = readId(in, "Circle");
         this.master = readId(in, "Master");
+        this.friend = readId(in, "Friend");
         if (this.riseLeft > 0) this.noPhysics = true;
     }
 

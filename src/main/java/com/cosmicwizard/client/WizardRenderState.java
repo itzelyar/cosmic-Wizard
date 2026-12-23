@@ -20,6 +20,8 @@ public class WizardRenderState extends HumanoidRenderState {
     public float shieldPower = 1.0F;
     /** 1 right after a hit, then fades to 0. */
     public float shieldFlash;
+    /** How well you can see it, 1 = like always. Less for your own shield in your own view. */
+    public float shieldAlpha = 1.0F;
     public Vec3 shieldDirection = new Vec3(0.0, 0.0, 1.0);
     /** 0 = he stands (or lies), 1 = he is on his knees. */
     public float kneel;

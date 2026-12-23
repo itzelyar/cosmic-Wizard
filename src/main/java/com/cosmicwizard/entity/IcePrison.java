@@ -15,6 +15,7 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -36,6 +37,9 @@ public class IcePrison extends Entity {
     private static final EntityDataAccessor<Float> DATA_SIZE = SynchedEntityData.defineId(IcePrison.class, EntityDataSerializers.FLOAT);
     /** True if somebody is inside (draws the big block of ice, not only the spikes). */
     private static final EntityDataAccessor<Boolean> DATA_FULL = SynchedEntityData.defineId(IcePrison.class, EntityDataSerializers.BOOLEAN);
+
+    /** True if a player has made it: his hits go through the ice and hurt who is inside. */
+    private static final EntityDataAccessor<Boolean> DATA_OPEN = SynchedEntityData.defineId(IcePrison.class, EntityDataSerializers.BOOLEAN);
 
     private static final Identifier FROZEN = CosmicWizardMod.id("ice_prison");
     private static final AttributeModifier CANT_MOVE = new AttributeModifier(FROZEN, -1.0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
@@ -67,6 +71,12 @@ public class IcePrison extends Entity {
         return ice;
     }
 
+    /** Made by a player with the Cosmic Staff: you can hit your frozen enemy, and he forgets you as long as he is frozen. */
+    IcePrison letHitsThrough() {
+        this.entityData.set(DATA_OPEN, true);
+        return this;
+    }
+
     /** The fireball breaks every ice prison it explodes next to. */
     public static void shatterNear(ServerLevel level, Vec3 pos, double radius) {
         for (IcePrison ice : level.getEntitiesOfClass(IcePrison.class, new AABB(pos, pos).inflate(radius))) {
@@ -90,6 +100,7 @@ public class IcePrison extends Entity {
         // legs frozen: no walking, no jumping
         hold(inside.getAttribute(Attributes.MOVEMENT_SPEED));
         hold(inside.getAttribute(Attributes.JUMP_STRENGTH));
+        if (this.entityData.get(DATA_OPEN) && inside instanceof Mob mob) mob.setTarget(null);
         inside.setTicksFrozen(Math.min(130, Math.max(inside.getTicksFrozen(), 60) + 6)); // frost on the screen, but no freeze damage
         if (inside.position().distanceToSqr(this.position()) > 0.3) {
             inside.teleportTo(this.getX(), this.getY(), this.getZ()); // something pushed them: back into the ice
@@ -131,7 +142,7 @@ public class IcePrison extends Entity {
 
     @Override
     public boolean isPickable() {
-        return this.isAlive() && this.isFull();
+        return this.isAlive() && this.isFull() && !this.entityData.get(DATA_OPEN);
     }
 
     @Override
@@ -157,6 +168,7 @@ public class IcePrison extends Entity {
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         builder.define(DATA_SIZE, 1.0F);
         builder.define(DATA_FULL, false);
+        builder.define(DATA_OPEN, false);
     }
 
     @Override

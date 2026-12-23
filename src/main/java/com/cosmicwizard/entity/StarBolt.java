@@ -57,7 +57,9 @@ public class StarBolt extends ThrowableProjectile {
 
     @Override
     protected boolean canHitEntity(Entity e) {
-        if (!super.canHitEntity(e) || CosmicWizard.isCosmic(e)) return false;
+        if (!super.canHitEntity(e)) return false;
+        if (this.getOwner() instanceof StatueWizard friend && friend.isFriend()) return e instanceof LivingEntity living && friend.mayFight(living);
+        if (CosmicWizard.isCosmic(e)) return false;
         return !(this.getOwner() instanceof StatueWizard) || e instanceof Player; // the statues only fight against you
     }
 
@@ -66,7 +68,10 @@ public class StarBolt extends ThrowableProjectile {
         if (!(this.level() instanceof ServerLevel level) || this.isRemoved()) return;
         if (result instanceof EntityHitResult hit) {
             Entity e = hit.getEntity();
-            if (this.getOwner() instanceof StatueWizard) {
+            if (this.getOwner() instanceof StatueWizard friend && friend.isFriend()) {
+                e.invulnerableTime = 0; // eight of them shoot at the same enemy
+                e.hurtServer(level, ModDamage.source(level, ModDamage.GOLDEN_BOLT, this, friend), Config.STAFF_WIZARD_DAMAGE.get().floatValue());
+            } else if (this.getOwner() instanceof StatueWizard) {
                 e.hurtServer(level, ModDamage.source(level, ModDamage.GOLDEN_BOLT, this, this.getOwner()), Config.STATUE_DAMAGE.get().floatValue());
             } else {
                 e.invulnerableTime = 0; // every single star counts, even if another one hit a moment ago
