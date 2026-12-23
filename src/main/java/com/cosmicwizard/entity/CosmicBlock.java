@@ -103,7 +103,7 @@ public class CosmicBlock extends ThrowableProjectile {
     }
 
     /** Can this block be drawn as a flying block? No chests, no water, no air. */
-    private static boolean isGood(Level level, BlockPos pos, BlockState state) {
+    static boolean isGood(Level level, BlockPos pos, BlockState state) {
         return !state.isAir() && state.getRenderShape() == RenderShape.MODEL && !state.hasBlockEntity()
                 && !state.getCollisionShape(level, pos).isEmpty();
     }

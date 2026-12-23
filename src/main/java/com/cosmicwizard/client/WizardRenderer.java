@@ -3,6 +3,7 @@ package com.cosmicwizard.client;
 import com.cosmicwizard.Config;
 import com.cosmicwizard.CosmicWizardMod;
 import com.cosmicwizard.entity.CosmicWizard;
+import com.cosmicwizard.entity.SoulWizard;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import net.minecraft.client.model.geom.ModelLayers;
@@ -13,21 +14,28 @@ import net.minecraft.client.renderer.entity.HumanoidMobRenderer;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.HumanoidArmorLayer;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.ARGB;
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
 
-/** Draws the Wizard: body, glowing parts and the golden shield. His diamond armor is hidden unless the config shows it. */
+/**
+ * Draws the Wizard: body, glowing parts and the golden shield. His diamond armor is hidden unless the config shows it.
+ * The Cosmic Soul Wizard uses the same model: you can see through him, and he comes out of nothing but dust.
+ */
 public class WizardRenderer extends HumanoidMobRenderer<CosmicWizard, WizardRenderState, WizardModel> {
     private static final Identifier WIZARD = CosmicWizardMod.id("textures/entity/wizard.png");
     private static final Identifier WIZARD_GLOW = CosmicWizardMod.id("textures/entity/wizard_glow.png");
     private static final Identifier COSMIC = CosmicWizardMod.id("textures/entity/cosmic_wizard.png");
     private static final Identifier COSMIC_GLOW = CosmicWizardMod.id("textures/entity/cosmic_wizard_glow.png");
+    private static final Identifier SOUL = CosmicWizardMod.id("textures/entity/cosmic_soul_wizard.png");
+    private static final Identifier SOUL_GLOW = CosmicWizardMod.id("textures/entity/cosmic_soul_wizard_glow.png");
 
     public WizardRenderer(EntityRendererProvider.Context context) {
         super(context, new WizardModel(context.bakeLayer(WizardModel.LAYER)), 0.5F);
@@ -48,6 +56,12 @@ public class WizardRenderer extends HumanoidMobRenderer<CosmicWizard, WizardRend
         super.extractRenderState(wizard, state, partialTick);
         state.phase = wizard.getPhase();
         state.change = wizard.getChangeTicks() + partialTick;
+        state.kneel = state.phase == CosmicWizard.PHASE_CHANGING ? kneeling(state.change) : 0.0F;
+        if (wizard instanceof SoulWizard soul) {
+            state.soul = true;
+            state.form = soul.getForm(partialTick);
+            state.energy = soul.getEnergy();
+        }
         state.poseFrom = wizard.poseFrom;
         state.poseTo = wizard.poseTo;
         state.poseBlend = Mth.lerp(partialTick, wizard.poseBlendO, wizard.poseBlend);
@@ -66,9 +80,31 @@ public class WizardRenderer extends HumanoidMobRenderer<CosmicWizard, WizardRend
         }
     }
 
+    /** He lifts himself up to his knees, stays there until the staff is broken, and then the dust lifts him into the air. */
+    private static float kneeling(float change) {
+        float down = Mth.clamp((change - CosmicWizard.CHANGE_SITS_UP - 2.0F) / 26.0F, 0.0F, 1.0F);
+        float up = Mth.clamp((change - CosmicWizard.CHANGE_RISE) / 26.0F, 0.0F, 1.0F);
+        return smooth(down) * (1.0F - smooth(up));
+    }
+
+    private static float smooth(float t) { return t * t * (3.0F - 2.0F * t); }
+
     @Override
     public Identifier getTextureLocation(WizardRenderState state) {
-        return state.looksCosmic() ? COSMIC : WIZARD;
+        return state.soul ? SOUL : state.looksCosmic() ? COSMIC : WIZARD;
+    }
+
+    /** How solid the Cosmic Soul Wizard is right now. */
+    private static float solid(WizardRenderState state) { return state.form * (0.25F + 0.75F * state.energy); }
+
+    @Override
+    protected int getModelTint(WizardRenderState state) {
+        return state.soul ? ARGB.white(solid(state)) : super.getModelTint(state);
+    }
+
+    @Override
+    protected RenderType getRenderType(WizardRenderState state, boolean visible, boolean ghostly, boolean glowing) {
+        return state.soul && visible ? RenderTypes.entityTranslucent(SOUL) : super.getRenderType(state, visible, ghostly, glowing);
     }
 
     /** The shield reaches further than his body: draw him as long as the shield could be on the screen. */
@@ -87,16 +123,15 @@ public class WizardRenderer extends HumanoidMobRenderer<CosmicWizard, WizardRend
     protected void setupRotations(WizardRenderState state, PoseStack poseStack, float bodyRot, float scale) {
         super.setupRotations(state, poseStack, bodyRot, scale);
         if (state.phase == CosmicWizard.PHASE_CHANGING) {
-            // the fake death: falls on his back, lies there, and slowly gets up again
+            // the fake death: falls on his back, lies there, and slowly lifts himself up again, but only to his knees
             float down = Mth.clamp(state.change / CosmicWizard.CHANGE_FALLEN, 0.0F, 1.0F);
-            float up = Mth.clamp((state.change - CosmicWizard.CHANGE_GETS_UP) / 24.0F, 0.0F, 1.0F);
-            float fall = down * down * (1.0F - up * up * (3.0F - 2.0F * up));
+            float up = Mth.clamp((state.change - CosmicWizard.CHANGE_SITS_UP) / 26.0F, 0.0F, 1.0F);
+            float fall = down * down * (1.0F - smooth(up));
             if (fall > 0.0F) {
                 poseStack.translate(0.0F, 0.28F * fall, -0.9F * fall);
                 poseStack.mulPose(Axis.XP.rotationDegrees(88.0F * fall));
             }
-            float kneel = Mth.clamp((state.change - CosmicWizard.CHANGE_GETS_UP - 8.0F) / (CosmicWizard.CHANGE_STANDS - CosmicWizard.CHANGE_GETS_UP), 0.0F, 1.0F);
-            poseStack.translate(0.0F, -0.35F * Mth.sin(kneel * Mth.PI), 0.0F); // on his knees
+            poseStack.translate(0.0F, -WizardPoses.KNEEL * state.kneel, 0.0F);
             // trembles while he bends the staff
             float bend = Mth.clamp((state.change - CosmicWizard.CHANGE_BENDS) / (CosmicWizard.CHANGE_STAFF_BREAKS - CosmicWizard.CHANGE_BENDS), 0.0F, 1.0F);
             if (bend > 0.0F && bend < 1.0F) poseStack.mulPose(Axis.YP.rotationDegrees(Mth.sin(state.ageInTicks * 2.9F) * 2.2F * bend));
@@ -105,6 +140,13 @@ public class WizardRenderer extends HumanoidMobRenderer<CosmicWizard, WizardRend
             if (shake > 0.0F && shake < 1.0F) {
                 poseStack.mulPose(Axis.YP.rotationDegrees(Mth.sin(state.ageInTicks * 2.6F) * 6.0F * shake));
             }
+        }
+        if (state.form < 1.0F) {
+            // the dust turns into his body: he grows out of a small spinning star
+            float left = 1.0F - smooth(state.form), size = 1.0F - left * 0.95F;
+            poseStack.translate(0.0F, 1.1F * (1.0F - size), 0.0F);
+            poseStack.scale(size, size, size);
+            poseStack.mulPose(Axis.YP.rotationDegrees(left * left * -1440.0F));
         }
         if (state.deathTime > 0.0F) {
             // the real death: spins faster and faster and shrinks into a star
@@ -131,7 +173,12 @@ public class WizardRenderer extends HumanoidMobRenderer<CosmicWizard, WizardRend
         @Override
         public void submit(PoseStack poseStack, SubmitNodeCollector collector, int light, WizardRenderState state, float yRot, float xRot) {
             // everything goes dark while he plays dead
-            if (state.phase == CosmicWizard.PHASE_CHANGING && state.change > 6.0F && state.change < CosmicWizard.CHANGE_GETS_UP + 10.0F) return;
+            if (state.phase == CosmicWizard.PHASE_CHANGING && state.change > 6.0F && state.change < CosmicWizard.CHANGE_SITS_UP + 10.0F) return;
+            if (state.soul) {
+                collector.order(1).submitModel(this.getParentModel(), state, poseStack, RenderTypes.eyes(SOUL_GLOW), LightCoordsUtil.FULL_BRIGHT,
+                        OverlayTexture.NO_OVERLAY, ARGB.white(solid(state)), null, state.outlineColor, null);
+                return;
+            }
             Identifier glow = state.looksCosmic() ? COSMIC_GLOW : WIZARD_GLOW;
             collector.order(1).submitModel(this.getParentModel(), state, poseStack, RenderTypes.eyes(glow),
                     LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, state.outlineColor, null);

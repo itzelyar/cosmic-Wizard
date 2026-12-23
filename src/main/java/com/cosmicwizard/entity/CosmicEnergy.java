@@ -17,7 +17,10 @@ import net.minecraft.world.phys.Vec3;
 
 import java.util.UUID;
 
-/** A piece of the dead Wizard's energy. It rises, spirals through the hall and flies into a statue, which then wakes up. */
+/**
+ * A piece of the Wizard's energy. It rises, spirals through the hall and flies into a statue, which then wakes up.
+ * When that statue dies, the same energy flies out of it again and into the middle of the hall ({@link CosmicDust}).
+ */
 public class CosmicEnergy extends Entity {
     /** The way from the start to the statue, and how many ticks it takes. Both sides calculate the flight themselves. */
     private static final EntityDataAccessor<Float> DATA_X = SynchedEntityData.defineId(CosmicEnergy.class, EntityDataSerializers.FLOAT);
@@ -27,7 +30,7 @@ public class CosmicEnergy extends Entity {
 
     private Vec3 start;
     private int flown;
-    private UUID statue;
+    private UUID goal;           // the statue, or the circle of dust
     private int wakeTicks = 40;
 
     public CosmicEnergy(EntityType<? extends CosmicEnergy> type, Level level) {
@@ -36,13 +39,22 @@ public class CosmicEnergy extends Entity {
     }
 
     /** flight = how many ticks it flies, wakeTicks = how long the statue needs to wake up after that. */
-    public static void send(ServerLevel level, Vec3 from, StatueMob statue, int flight, int wakeTicks) {
+    static void send(ServerLevel level, Vec3 from, StatueMob statue, int flight, int wakeTicks) {
+        fly(level, from, statue, statue.chest(), flight, wakeTicks);
+    }
+
+    /** end = where this piece will have its place in the circle when it arrives. */
+    static void sendHome(ServerLevel level, Vec3 from, CosmicDust circle, Vec3 end, int flight) {
+        fly(level, from, circle, end, flight, 0);
+    }
+
+    private static void fly(ServerLevel level, Vec3 from, Entity goal, Vec3 end, int flight, int wakeTicks) {
         CosmicEnergy energy = new CosmicEnergy(CosmicWizardMod.COSMIC_ENERGY.get(), level);
         energy.snapTo(from.x, from.y, from.z, 0.0F, 0.0F);
         energy.start = from;
-        energy.statue = statue.getUUID();
+        energy.goal = goal.getUUID();
         energy.wakeTicks = wakeTicks;
-        Vec3 way = statue.chest().subtract(from);
+        Vec3 way = end.subtract(from);
         energy.entityData.set(DATA_X, (float) way.x);
         energy.entityData.set(DATA_Y, (float) way.y);
         energy.entityData.set(DATA_Z, (float) way.z);
@@ -72,8 +84,13 @@ public class CosmicEnergy extends Entity {
             return;
         }
         if (this.flown < time) return;
-        if (this.statue != null && level.getEntity(this.statue) instanceof StatueMob target) target.wakeUp(this.wakeTicks);
-        ModSounds.play(level, this.position(), ModSounds.ENERGY_ARRIVE, 1.8F, 0.8F);
+        Entity goal = this.goal == null ? null : level.getEntity(this.goal);
+        if (goal instanceof StatueMob statue) {
+            statue.wakeUp(this.wakeTicks);
+            ModSounds.play(level, this.position(), ModSounds.ENERGY_ARRIVE, 1.8F, 0.8F);
+        } else if (goal instanceof CosmicDust circle) {
+            circle.arrive(level);
+        }
         level.sendParticles(ParticleTypes.END_ROD, getX(), getY(), getZ(), 25, 0.2, 0.3, 0.2, 0.12);
         level.sendParticles(Magic.dust(Magic.GOLD, 1.8F), getX(), getY(), getZ(), 25, 0.5, 0.6, 0.5, 0.0);
         this.discard();
@@ -91,14 +108,14 @@ public class CosmicEnergy extends Entity {
 
     @Override
     protected void addAdditionalSaveData(ValueOutput out) {
-        out.putString("Statue", this.statue == null ? "" : this.statue.toString());
+        out.putString("Statue", this.goal == null ? "" : this.goal.toString());
         out.putInt("WakeTicks", this.wakeTicks);
     }
 
     @Override
     protected void readAdditionalSaveData(ValueInput in) {
         String id = in.getStringOr("Statue", "");
-        this.statue = id.length() == 36 ? UUID.fromString(id) : null;
+        this.goal = id.length() == 36 ? UUID.fromString(id) : null;
         this.wakeTicks = in.getIntOr("WakeTicks", 40);
         this.flown = 100000; // the game was closed while it was flying: it arrives right away
     }

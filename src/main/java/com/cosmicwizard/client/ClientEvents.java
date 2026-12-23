@@ -26,6 +26,9 @@ public final class ClientEvents {
         event.registerEntityRenderer(CosmicWizardMod.COSMIC_WIZARD.get(), WizardRenderer::new);
         event.registerEntityRenderer(CosmicWizardMod.STATUE_WIZARD.get(), StatueWizardRenderer::new);
         event.registerEntityRenderer(CosmicWizardMod.SENTINEL.get(), SentinelRenderer::new);
+        event.registerEntityRenderer(CosmicWizardMod.SOUL_WIZARD.get(), WizardRenderer::new);
+        event.registerEntityRenderer(CosmicWizardMod.GROUND_SENTINEL.get(), GroundSentinelRenderer::new);
+        event.registerEntityRenderer(CosmicWizardMod.COSMIC_DUST.get(), CosmicDustRenderer::new);
         event.registerEntityRenderer(CosmicWizardMod.SHOCKWAVE.get(), ShockwaveRenderer::new);
         event.registerEntityRenderer(CosmicWizardMod.FLYING_WEAPON.get(), FlyingWeaponRenderer::new);
         event.registerEntityRenderer(CosmicWizardMod.COSMIC_ENERGY.get(), context ->

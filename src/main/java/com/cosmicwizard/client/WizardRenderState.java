@@ -21,6 +21,15 @@ public class WizardRenderState extends HumanoidRenderState {
     /** 1 right after a hit, then fades to 0. */
     public float shieldFlash;
     public Vec3 shieldDirection = new Vec3(0.0, 0.0, 1.0);
+    /** 0 = he stands (or lies), 1 = he is on his knees. */
+    public float kneel;
+
+    /** True for the Cosmic Soul Wizard. */
+    public boolean soul;
+    /** 0 = only dust, 1 = his body is complete. */
+    public float form = 1.0F;
+    /** 1 = full of energy, 0 = he has given everything away and you can hardly see him. */
+    public float energy = 1.0F;
 
     /** True for the Wizard statues: they have a normal wooden staff. */
     public boolean statue;

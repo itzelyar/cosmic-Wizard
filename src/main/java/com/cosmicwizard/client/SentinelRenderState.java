@@ -12,4 +12,6 @@ public class SentinelRenderState extends LivingEntityRenderState {
     public float cracks;
     /** 0 = alive, 1 = falls apart. */
     public float dying;
+    /** The one made of blocks has no core before its blocks are together. */
+    public boolean showCore = true;
 }

@@ -38,13 +38,17 @@ public class SentinelRenderer extends MobRenderer<Sentinel, SentinelRenderState,
     @Override
     public void extractRenderState(Sentinel sentinel, SentinelRenderState state, float partialTick) {
         super.extractRenderState(sentinel, state, partialTick);
+        extractPose(sentinel, state, partialTick);
+        state.dying = sentinel.deathTime <= 0 ? 0.0F : Mth.clamp((sentinel.deathTime + partialTick) / Sentinel.DEATH_TICKS, 0.0F, 1.0F);
+        state.frozen = !sentinel.isAwake() || state.dying > 0.0F;
+        if (state.dying > 0.0F) state.hasRedOverlay = false;
+    }
+
+    static void extractPose(Sentinel sentinel, SentinelRenderState state, float partialTick) {
         state.poseFrom = sentinel.poseFrom;
         state.poseTo = sentinel.poseTo;
         state.poseBlend = Mth.lerp(partialTick, sentinel.poseBlendO, sentinel.poseBlend);
         state.cracks = Mth.lerp(partialTick, sentinel.glowO, sentinel.glow);
-        state.dying = sentinel.deathTime <= 0 ? 0.0F : Mth.clamp((sentinel.deathTime + partialTick) / Sentinel.DEATH_TICKS, 0.0F, 1.0F);
-        state.frozen = !sentinel.isAwake() || state.dying > 0.0F;
-        if (state.dying > 0.0F) state.hasRedOverlay = false;
     }
 
     @Override

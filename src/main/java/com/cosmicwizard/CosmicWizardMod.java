@@ -1,13 +1,16 @@
 package com.cosmicwizard;
 
 import com.cosmicwizard.entity.CosmicBlock;
+import com.cosmicwizard.entity.CosmicDust;
 import com.cosmicwizard.entity.CosmicEnergy;
 import com.cosmicwizard.entity.CosmicFireball;
 import com.cosmicwizard.entity.CosmicWizard;
 import com.cosmicwizard.entity.FlyingWeapon;
+import com.cosmicwizard.entity.GroundSentinel;
 import com.cosmicwizard.entity.IcePrison;
 import com.cosmicwizard.entity.Sentinel;
 import com.cosmicwizard.entity.Shockwave;
+import com.cosmicwizard.entity.SoulWizard;
 import com.cosmicwizard.entity.StarBolt;
 import com.cosmicwizard.entity.StarPortal;
 import com.cosmicwizard.entity.StatueWizard;
@@ -34,7 +37,8 @@ import net.minecraftforge.registries.RegistryObject;
 import org.slf4j.Logger;
 
 /**
- * Cosmic Wizard: a two-phase boss that lives in a mansion, his statues that wake up when he dies, and the Star Portal Core he drops.
+ * Cosmic Wizard: a two-phase boss that lives in a mansion, his statues that wake up when he dies, the Cosmic Soul Wizard
+ * who is made of their dust, and the Star Portal Core he drops.
  * Everything you may want to tune (damage, cooldowns, portal destinations...) is in {@link Config}.
  */
 @Mod(CosmicWizardMod.MODID)
@@ -112,7 +116,31 @@ public final class CosmicWizardMod {
                     .clientTrackingRange(12)
                     .build(ENTITIES.key("sentinel")));
 
-    /** The next three calculate their way on both sides, so the server doesn't have to send any positions. */
+    /** The dust of all dead statues comes together in the middle of the mansion, and he is back. */
+    public static final RegistryObject<EntityType<SoulWizard>> SOUL_WIZARD = ENTITIES.register("cosmic_soul_wizard",
+            () -> EntityType.Builder.of(SoulWizard::new, MobCategory.MONSTER)
+                    .sized(0.7F, 1.95F)
+                    .fireImmune()
+                    .clientTrackingRange(12)
+                    .build(ENTITIES.key("cosmic_soul_wizard")));
+
+    /** The Cosmic Soul Wizard builds it out of blocks. Smaller than the real Sentinel, see its scale attribute. */
+    public static final RegistryObject<EntityType<GroundSentinel>> GROUND_SENTINEL = ENTITIES.register("ground_sentinel",
+            () -> EntityType.Builder.of(GroundSentinel::new, MobCategory.MONSTER)
+                    .sized(1.7F, 3.1F)
+                    .fireImmune()
+                    .clientTrackingRange(10)
+                    .build(ENTITIES.key("ground_sentinel")));
+
+    /** The next four calculate their way on both sides, so the server doesn't have to send any positions. */
+    public static final RegistryObject<EntityType<CosmicDust>> COSMIC_DUST = ENTITIES.register("cosmic_dust",
+            () -> EntityType.Builder.<CosmicDust>of(CosmicDust::new, MobCategory.MISC)
+                    .sized(1.0F, 1.0F)
+                    .fireImmune()
+                    .clientTrackingRange(10)
+                    .updateInterval(Integer.MAX_VALUE)
+                    .build(ENTITIES.key("cosmic_dust")));
+
     public static final RegistryObject<EntityType<CosmicEnergy>> COSMIC_ENERGY = ENTITIES.register("cosmic_energy",
             () -> EntityType.Builder.<CosmicEnergy>of(CosmicEnergy::new, MobCategory.MISC)
                     .sized(0.6F, 0.6F)
@@ -165,6 +193,16 @@ public final class CosmicWizardMod {
                     .setId(ITEMS.key("sentinel_spawn_egg"))
                     .spawnEgg(SENTINEL.get())));
 
+    public static final RegistryObject<Item> SOUL_WIZARD_SPAWN_EGG = ITEMS.register("cosmic_soul_wizard_spawn_egg",
+            () -> new SpawnEggItem(new Item.Properties()
+                    .setId(ITEMS.key("cosmic_soul_wizard_spawn_egg"))
+                    .spawnEgg(SOUL_WIZARD.get())));
+
+    public static final RegistryObject<Item> GROUND_SENTINEL_SPAWN_EGG = ITEMS.register("ground_sentinel_spawn_egg",
+            () -> new SpawnEggItem(new Item.Properties()
+                    .setId(ITEMS.key("ground_sentinel_spawn_egg"))
+                    .spawnEgg(GROUND_SENTINEL.get())));
+
     public static Identifier id(String path) {
         return Identifier.fromNamespaceAndPath(MODID, path);
     }
@@ -180,6 +218,8 @@ public final class CosmicWizardMod {
             e.put(COSMIC_WIZARD.get(), CosmicWizard.createAttributes().build());
             e.put(STATUE_WIZARD.get(), StatueWizard.createAttributes().build());
             e.put(SENTINEL.get(), Sentinel.createAttributes().build());
+            e.put(SOUL_WIZARD.get(), SoulWizard.createAttributes().build());
+            e.put(GROUND_SENTINEL.get(), GroundSentinel.createAttributes().build());
         });
         BuildCreativeModeTabContentsEvent.BUS.addListener(CosmicWizardMod::addCreative);
 
@@ -194,6 +234,8 @@ public final class CosmicWizardMod {
             event.accept(WIZARD_SPAWN_EGG);
             event.accept(STATUE_WIZARD_SPAWN_EGG);
             event.accept(SENTINEL_SPAWN_EGG);
+            event.accept(SOUL_WIZARD_SPAWN_EGG);
+            event.accept(GROUND_SENTINEL_SPAWN_EGG);
         }
     }
 }

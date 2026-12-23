@@ -1,6 +1,5 @@
 package com.cosmicwizard.entity;
 
-import com.cosmicwizard.Config;
 import com.cosmicwizard.CosmicWizardMod;
 import com.cosmicwizard.ModDamage;
 import net.minecraft.core.BlockPos;
@@ -28,7 +27,7 @@ import java.util.UUID;
 
 /**
  * The shockwave of the Sentinel: a golden ring that races over the ground. Jump when it reaches you!
- * It only hurts players. The awakened Wizards simply fly up for a second and let it pass below them.
+ * It only hurts players. The stone Wizards simply fly up for a second and let it pass below them.
  */
 public class Shockwave extends Entity {
     /** Blocks per tick. */
@@ -36,6 +35,7 @@ public class Shockwave extends Entity {
     private static final EntityDataAccessor<Float> DATA_REACH = SynchedEntityData.defineId(Shockwave.class, EntityDataSerializers.FLOAT);
 
     private Entity owner;
+    private double damage;
     private final Set<UUID> alreadyHit = new HashSet<>();
 
     public Shockwave(EntityType<? extends Shockwave> type, Level level) {
@@ -44,10 +44,11 @@ public class Shockwave extends Entity {
     }
 
     /** spared = players who were just hit by the fist itself, that's enough. */
-    public static void start(ServerLevel level, Entity owner, Vec3 at, double reach, List<UUID> spared) {
+    static void start(ServerLevel level, Entity owner, Vec3 at, double reach, double damage, List<UUID> spared) {
         Shockwave wave = new Shockwave(CosmicWizardMod.SHOCKWAVE.get(), level);
         wave.snapTo(at.x, at.y, at.z, 0.0F, 0.0F);
         wave.owner = owner;
+        wave.damage = damage;
         wave.alreadyHit.addAll(spared);
         wave.entityData.set(DATA_REACH, (float) reach);
         level.addFreshEntity(wave);
@@ -82,7 +83,7 @@ public class Shockwave extends Entity {
             if (Math.abs(floor - this.getY()) > 3.2) continue;   // upstairs, or down in a hole
             if (player.getY() - floor > 0.35) continue;          // well jumped!
             this.alreadyHit.add(player.getUUID());
-            Magic.hitAgain(level, player, ModDamage.source(level, ModDamage.SHOCKWAVE, this, this.owner), Config.SHOCKWAVE_DAMAGE.get());
+            Magic.hitAgain(level, player, ModDamage.source(level, ModDamage.SHOCKWAVE, this, this.owner), this.damage);
             Magic.knockAway(player, Magic.flat(player.position().subtract(this.position())), 0.8, 0.6);
         }
     }

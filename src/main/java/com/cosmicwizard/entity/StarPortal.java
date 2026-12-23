@@ -48,6 +48,8 @@ public class StarPortal extends Entity {
     private int life = 100;                 // ticks until it closes, -1 = stays open
     private int wayBackLife;                // != 0: open a way back for this many ticks (-1 = until used)
     private boolean wayBackOpened;
+    private int wayBackSleep;               // the way back sleeps for this many ticks, see onlyIfHeForgets
+    private int asleep;                     // > 0: nobody can see or use this star yet
     private String closesAfter = "";        // UUID: shortly after this entity used it, the portal closes
     private boolean closesAfterUse;         // shortly after any player used it, the portal closes
     private UUID pulled;                    // the victim of a portal punch: gets pulled in
@@ -70,6 +72,14 @@ public class StarPortal extends Entity {
      * With to == null it is only a decoration.
      */
     public static StarPortal open(ServerLevel level, Vec3 feet, float yRot, float size, ServerLevel to, Vec3 target, float targetYRot, int life) {
+        StarPortal portal = place(level, feet, yRot, size, to, target, targetYRot, life);
+        Vec3 c = portal.center();
+        ModSounds.play(level, c, ModSounds.PORTAL_OPEN, size < 0.8F ? 0.6F : 1.4F, size < 0.8F ? 1.7F : 1.1F);
+        level.sendParticles(ParticleTypes.END_ROD, c.x, c.y, c.z, (int) (24 * size), 0.6 * size, 0.7 * size, 0.6 * size, 0.06);
+        return portal;
+    }
+
+    private static StarPortal place(ServerLevel level, Vec3 feet, float yRot, float size, ServerLevel to, Vec3 target, float targetYRot, int life) {
         StarPortal portal = new StarPortal(CosmicWizardMod.STAR_PORTAL.get(), level);
         portal.snapTo(feet.x, feet.y, feet.z, yRot, 0.0F);
         portal.entityData.set(DATA_SIZE, size);
@@ -80,9 +90,6 @@ public class StarPortal extends Entity {
             portal.targetYRot = targetYRot;
         }
         level.addFreshEntity(portal);
-        Vec3 c = portal.center();
-        ModSounds.play(level, c, ModSounds.PORTAL_OPEN, size < 0.8F ? 0.6F : 1.4F, size < 0.8F ? 1.7F : 1.1F);
-        level.sendParticles(ParticleTypes.END_ROD, c.x, c.y, c.z, (int) (24 * size), 0.6 * size, 0.7 * size, 0.6 * size, 0.06);
         return portal;
     }
 
@@ -90,6 +97,21 @@ public class StarPortal extends Entity {
     public StarPortal withWayBack(int ticks) {
         this.wayBackLife = ticks;
         return this;
+    }
+
+    /**
+     * The Wizard comes after you, so normally there is no way back. But maybe he can't: you closed the game in that very
+     * moment, or you are a spectator now. That's why the way back is there, but it sleeps. When he arrives, it disappears
+     * ({@link #heIsHere}). If he doesn't, it opens after this many ticks, and you never get stuck on the other side.
+     */
+    public StarPortal onlyIfHeForgets(int ticks) {
+        this.wayBackSleep = ticks;
+        return this;
+    }
+
+    /** The Wizard has followed somebody to this place: the sleeping stars around here are not needed. */
+    static void heIsHere(ServerLevel level, Vec3 place) {
+        for (StarPortal star : level.getEntitiesOfClass(StarPortal.class, new AABB(place, place).inflate(48.0), star -> star.asleep > 0)) star.discard();
     }
 
     /** It closes a few seconds after the first player has used it. */
@@ -130,6 +152,14 @@ public class StarPortal extends Entity {
         }
         if (!(this.level() instanceof ServerLevel level)) {
             this.sparkle();
+            return;
+        }
+        if (this.asleep > 0) {
+            if (--this.asleep > 0) return;
+            StarPortal awake = open(level, this.position(), this.getYRot(), 1.0F, PortalTravel.dimension(level.getServer(), this.targetDimension),
+                    this.target, this.targetYRot, this.life);
+            awake.closesAfter = this.closesAfter;
+            this.discard();
             return;
         }
         if (this.life > 0 && --this.life == 0) {
@@ -202,7 +232,10 @@ public class StarPortal extends Entity {
         Vec3 feet = arrival.add(Vec3.directionFromRotation(0.0F, yRot).scale(3.0));
         // it leads to a spot in front of this portal
         Vec3 home = this.position().add(this.facing().scale(2.0));
-        StarPortal portal = open(to, feet, yRot + 180.0F, 1.0F, here, home, this.getYRot(), this.wayBackLife);
+        StarPortal portal = this.wayBackSleep > 0
+                ? place(to, feet, yRot + 180.0F, 0.0F, here, home, this.getYRot(), this.wayBackLife)
+                : open(to, feet, yRot + 180.0F, 1.0F, here, home, this.getYRot(), this.wayBackLife);
+        portal.asleep = this.wayBackSleep;
         portal.closesAfter = traveller;
     }
 
@@ -227,6 +260,7 @@ public class StarPortal extends Entity {
     /** Client: blue sparks along the edge of the star. */
     private void sparkle() {
         float size = this.getSize() * Math.min(1.0F, this.tickCount / (float) OPEN_TICKS);
+        if (size <= 0.0F) return; // it sleeps
         Vec3 c = this.center(), out = this.facing();
         for (int i = 0; i < 3; i++) {
             float[] p = StarShape.randomEdgePoint(this.random);
@@ -275,6 +309,8 @@ public class StarPortal extends Entity {
         out.putInt("Life", this.life);
         out.putInt("WayBackLife", this.wayBackLife);
         out.putBoolean("WayBackOpened", this.wayBackOpened);
+        out.putInt("WayBackSleep", this.wayBackSleep);
+        out.putInt("Asleep", this.asleep);
         out.putString("ClosesAfter", this.closesAfter);
         out.putBoolean("ClosesAfterUse", this.closesAfterUse);
     }
@@ -286,8 +322,11 @@ public class StarPortal extends Entity {
         this.targetYRot = (float) in.getDoubleOr("TargetYRot", 0.0);
         this.entityData.set(DATA_SIZE, (float) in.getDoubleOr("Size", 1.0));
         this.life = in.getIntOr("Life", 200);
+        if (this.life == 0) this.life = 1; // it was just closing when the game was closed
         this.wayBackLife = in.getIntOr("WayBackLife", 0);
         this.wayBackOpened = in.getBooleanOr("WayBackOpened", false);
+        this.wayBackSleep = in.getIntOr("WayBackSleep", 0);
+        this.asleep = in.getIntOr("Asleep", 0);
         this.closesAfter = in.getStringOr("ClosesAfter", "");
         this.closesAfterUse = in.getBooleanOr("ClosesAfterUse", false);
     }

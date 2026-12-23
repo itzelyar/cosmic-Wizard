@@ -39,7 +39,8 @@ import java.util.UUID;
  *  - Leap: jumps to you from far away and lands with a shockwave.
  *  - If it can't reach you, it sinks into the ground and comes out again next to you.
  *
- * It only fights against players and never hurts the awakened Wizards. All numbers are in {@link Config}.
+ * It only fights against players and never hurts the stone Wizards. All numbers are in {@link Config}.
+ * The Cosmic Soul Wizard builds smaller ones out of blocks: {@link GroundSentinel}.
  */
 public class Sentinel extends StatueMob {
     // poses, also used by the model
@@ -58,7 +59,7 @@ public class Sentinel extends StatueMob {
 
     /** Its size: the model is drawn this many times bigger than a normal one. */
     public static final double SIZE = 2.0;
-    private static final double WIDTH = 3.4, HEIGHT = 6.2;
+    static final double WIDTH = 3.4, HEIGHT = 6.2;
     public static final int DEATH_TICKS = 64;
     /** So long it stays with its fists in the ground after a slam. */
     private static final int STUCK_TICKS = 30;
@@ -128,6 +129,19 @@ public class Sentinel extends StatueMob {
         return Component.translatable(this.isStatue() ? "entity.cosmicwizard.sentinel.statue" : "entity.cosmicwizard.sentinel");
     }
 
+    // ------------------------------------------------------------------ what a smaller one does in another way
+
+    /** 1 = the real Sentinel. All distances and rings are multiplied by this. */
+    double size() { return 1.0; }
+
+    double fistDamage() { return Config.SENTINEL_FIST_DAMAGE.get(); }
+
+    double waveDamage() { return Config.SHOCKWAVE_DAMAGE.get(); }
+
+    double waveReach() { return Config.SHOCKWAVE_RADIUS.get(); }
+
+    boolean hasBossBar() { return true; }
+
     // ------------------------------------------------------------------ waking up
 
     @Override
@@ -155,7 +169,7 @@ public class Sentinel extends StatueMob {
 
     @Override
     protected void fight(ServerLevel level) {
-        if (this.tickCount % 10 == 0) this.refreshBossBar(level);
+        if (this.hasBossBar() && this.tickCount % 10 == 0) this.refreshBossBar(level);
         this.bossBar.setProgress(Mth.clamp(this.attack == Attack.ROAR ? this.attackTicks / 34.0F : this.getHealth() / this.getMaxHealth(), 0.0F, 1.0F));
         ServerPlayer target = this.nearestPlayer(level, 64.0);
         switch (this.attack) {
@@ -176,7 +190,7 @@ public class Sentinel extends StatueMob {
         this.setStatuePose(POSE_STAND);
         double distance = Magic.flatDistance(this.position(), target.position());
         double up = Math.abs(target.getY() - this.getY());
-        if (distance > 3.4) this.walkTo(target.position(), 1.0);
+        if (distance > 3.4 * this.size()) this.walkTo(target.position(), 1.0);
         else this.turnTo(target, 8.0F);
         // does it get anywhere?
         boolean moved = Magic.flatDistance(this.position(), this.lastPosition) > 0.05;
@@ -193,7 +207,7 @@ public class Sentinel extends StatueMob {
         boolean room = level.noCollision(this.getBoundingBox().move(0.0, 2.5, 0.0));
         float dice = this.random.nextFloat();
         if (this.stuckTicks > 45 || distance > 28.0 || up > 7.0) this.begin(Attack.DIG, POSE_CROUCH);
-        else if (distance < 6.0) this.begin(dice < 0.55F ? Attack.FIST : Attack.SLAM, POSE_STAND);
+        else if (distance < 6.0 * this.size()) this.begin(dice < 0.55F ? Attack.FIST : Attack.SLAM, POSE_STAND);
         else if (distance < 14.0 && dice < 0.45F) this.begin(Attack.SLAM, POSE_STAND);
         else if (room && dice < 0.80F) this.begin(Attack.LEAP, POSE_CROUCH);
         else this.pause = 12; // walks a bit further
@@ -257,19 +271,18 @@ public class Sentinel extends StatueMob {
         this.attackTicks++;
         this.stopWalking();
         int windup = this.again ? 16 : this.isLowHealth() ? 21 : 27;
-        Vec3 at = Magic.floorUnder(level, this.inFront(2.75).add(0.0, 0.5, 0.0));
+        double size = this.size();
+        Vec3 at = Magic.floorUnder(level, this.inFront(2.75 * size).add(0.0, 0.5, 0.0));
         if (this.attackTicks <= windup) {
             // both fists go up: get ready to jump
             if (target != null && this.attackTicks < windup - 6) this.turnTo(target, 6.0F);
-            if (this.attackTicks % 3 == 0) Magic.ring(level, at, 2.4, Magic.dust(Magic.GOLD, 1.8F), 24);
-            this.glowingFists(level, new Vec3(0.0, 7.4, 0.0), 0.7);
+            if (this.attackTicks % 3 == 0) Magic.ring(level, at, 2.4 * size, Magic.dust(Magic.GOLD, 1.8F), 24);
+            this.glowingFists(level, 0.7);
             return;
         }
         if (this.attackTicks == windup + 1) this.setStatuePose(POSE_SLAM_DOWN);
         if (this.attackTicks == windup + 4) {
-            List<UUID> hit = this.crush(level, at, 2.5);
-            this.quake(level, at, 1.0F);
-            Shockwave.start(level, this, at, Config.SHOCKWAVE_RADIUS.get(), hit);
+            this.slamDown(level, at, 2.5 * size);
         }
         if (this.attackTicks < windup + STUCK_TICKS) return; // its fists are stuck: hit it!
         if (!this.again && this.isLowHealth() && this.random.nextFloat() < 0.6F) { // angry: and once more
@@ -290,21 +303,22 @@ public class Sentinel extends StatueMob {
         if (this.attackTicks <= windup) {
             boolean locked = this.attackTicks > windup - 7;
             if (target != null && !locked) this.spot = Magic.floorUnder(level, target.position()); // the ring follows you, then it stops: move!
-            if (this.spot == null) this.spot = Magic.floorUnder(level, this.inFront(3.1));
+            if (this.spot == null) this.spot = Magic.floorUnder(level, this.inFront(3.1 * this.size()));
             Vec3 way = this.spot.subtract(this.position());
             double distance = Magic.flatDistance(this.spot, this.position());
-            if (distance > 7.0) this.spot = Magic.floorUnder(level, this.position().add(Magic.flat(way).scale(7.0)).add(0.0, 0.5, 0.0));
-            if (this.attackTicks % 2 == 0) Magic.ring(level, this.spot, 1.9, Magic.dust(locked ? Magic.WHITE : Magic.GOLD, 1.7F), 22);
-            this.glowingFists(level, new Vec3(0.0, 7.4, 0.0), 0.35);
+            double far = 7.0 * this.size();
+            if (distance > far) this.spot = Magic.floorUnder(level, this.position().add(Magic.flat(way).scale(far)).add(0.0, 0.5, 0.0));
+            if (this.attackTicks % 2 == 0) Magic.ring(level, this.spot, 1.9 * this.size(), Magic.dust(locked ? Magic.WHITE : Magic.GOLD, 1.7F), 22);
+            this.glowingFists(level, 0.35);
             this.turnToSpot(this.spot, 14.0F);
-            if (distance > 3.4) this.walkTo(this.spot, 1.5); // comes closer so the fist can reach you
+            if (distance > 3.4 * this.size()) this.walkTo(this.spot, 1.5); // comes closer so the fist can reach you
             else this.stopWalking();
             return;
         }
         this.stopWalking();
         if (this.attackTicks == windup + 1) this.setStatuePose(this.rightFist ? POSE_FIST_DOWN_RIGHT : POSE_FIST_DOWN_LEFT);
         if (this.attackTicks == windup + 4) {
-            this.crush(level, this.spot, 2.0);
+            this.crush(level, this.spot, 2.0 * this.size());
             this.quake(level, this.spot, 0.55F);
         }
         if (this.attackTicks < windup + 17) return;
@@ -334,7 +348,7 @@ public class Sentinel extends StatueMob {
                 this.finish(10);
                 return;
             }
-            if (this.attackTicks % 2 == 0) Magic.ring(level, this.spot, 3.0, Magic.dust(this.attackTicks > 10 ? Magic.WHITE : Magic.GOLD, 1.8F), 28);
+            if (this.attackTicks % 2 == 0) Magic.ring(level, this.spot, 3.0 * this.size(), Magic.dust(this.attackTicks > 10 ? Magic.WHITE : Magic.GOLD, 1.8F), 28);
             return;
         }
         int t = this.attackTicks - 15;
@@ -349,7 +363,7 @@ public class Sentinel extends StatueMob {
             double p = t / (double) LEAP_TICKS;
             Vec3 next = this.leapFrom.add(this.spot.subtract(this.leapFrom).scale(p)).add(0.0, 4.0 * p * (1.0 - p) * 4.5, 0.0);
             this.setDeltaMovement(next.subtract(this.position())); // walls stop it
-            if (t % 2 == 0) Magic.ring(level, this.spot, 3.0, Magic.dust(Magic.WHITE, 1.8F), 28);
+            if (t % 2 == 0) Magic.ring(level, this.spot, 3.0 * this.size(), Magic.dust(Magic.WHITE, 1.8F), 28);
             return;
         }
         if (!this.landed) {
@@ -359,10 +373,7 @@ public class Sentinel extends StatueMob {
             if (!this.onGround() && t < LEAP_TICKS + 14) return;
             this.landed = true;
             this.attackTicks = 15 + LEAP_TICKS + 14;
-            Vec3 at = Magic.floorUnder(level, this.inFront(1.4).add(0.0, 0.5, 0.0));
-            List<UUID> hit = this.crush(level, at, 3.0);
-            this.quake(level, at, 1.0F);
-            Shockwave.start(level, this, at, Config.SHOCKWAVE_RADIUS.get(), hit);
+            this.slamDown(level, Magic.floorUnder(level, this.inFront(1.4 * this.size()).add(0.0, 0.5, 0.0)), 3.0 * this.size());
             return;
         }
         this.stopWalking();
@@ -375,7 +386,7 @@ public class Sentinel extends StatueMob {
     private void tickDig(ServerLevel level, ServerPlayer target) {
         this.attackTicks++;
         int t = this.attackTicks;
-        double step = (HEIGHT + 0.6) / DIG_TICKS;
+        double step = (HEIGHT * this.size() + 0.6) / DIG_TICKS;
         this.setDeltaMovement(Vec3.ZERO);
         if (t == 1) {
             this.noPhysics = true;
@@ -389,14 +400,15 @@ public class Sentinel extends StatueMob {
             return;
         }
         if (t == DIG_TICKS + 1) {
-            this.spot = target == null ? this.leapFrom : this.findRoom(level, target);
+            this.spot = target == null ? this.leapFrom : findRoom(level, target.position(), this.size());
+            if (this.spot == null) this.spot = Magic.floorUnder(level, this.leapFrom);
             this.teleportTo(this.spot.x, this.spot.y - step * DIG_TICKS, this.spot.z);
             this.play(ModSounds.SENTINEL_DIG, 2.0F, 0.9F);
             return;
         }
         if (this.spot == null) this.spot = this.leapFrom;
         if (t <= DIG_TICKS + 14) { // the ring shows where it will come out
-            if (t % 2 == 0) Magic.ring(level, this.spot, 2.2, Magic.dust(Magic.GOLD, 1.8F), 24);
+            if (t % 2 == 0) Magic.ring(level, this.spot, 2.2 * this.size(), Magic.dust(Magic.GOLD, 1.8F), 24);
             this.dirt(level, this.spot);
             return;
         }
@@ -420,23 +432,23 @@ public class Sentinel extends StatueMob {
         level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, this.ground(level, at)), at.x, at.y + 0.1, at.z, 24, 1.0, 0.1, 1.0, 0.15);
     }
 
-    /** A place 4 to 7 blocks from you where it fits, or at least a floor. */
-    private Vec3 findRoom(ServerLevel level, ServerPlayer target) {
+    /** A place 4 to 7 blocks from you where a Sentinel of this size fits, or at least a floor. Null if there is none. */
+    static Vec3 findRoom(ServerLevel level, Vec3 near, double size) {
         Vec3 fallback = null;
         for (int tries = 0; tries < 60; tries++) {
-            double angle = this.random.nextDouble() * Math.PI * 2.0, r = 4.0 + this.random.nextDouble() * 3.0;
-            Vec3 floor = Magic.floorUnder(level, target.position().add(Math.cos(angle) * r, 1.0, Math.sin(angle) * r));
+            double angle = level.getRandom().nextDouble() * Math.PI * 2.0, r = 4.0 + level.getRandom().nextDouble() * 3.0;
+            Vec3 floor = Magic.floorUnder(level, near.add(Math.cos(angle) * r, 1.0, Math.sin(angle) * r));
             if (!Magic.isSolid(level, BlockPos.containing(floor.x, floor.y - 0.5, floor.z))) continue;
-            if (fits(level, floor)) return floor;
+            if (fits(level, floor, size)) return floor;
             if (fallback == null) fallback = floor;
         }
-        return fallback == null ? Magic.floorUnder(level, target.position()) : fallback;
+        return fallback;
     }
 
-    /** Enough room for the whole Sentinel? */
-    static boolean fits(ServerLevel level, Vec3 feet) {
-        double half = WIDTH * 0.5;
-        return level.noCollision(new AABB(feet.x - half, feet.y + 0.05, feet.z - half, feet.x + half, feet.y + HEIGHT, feet.z + half));
+    /** Enough room for the whole Sentinel? size 1 = the real one. */
+    static boolean fits(ServerLevel level, Vec3 feet, double size) {
+        double half = WIDTH * 0.5 * size;
+        return level.noCollision(new AABB(feet.x - half, feet.y + 0.05, feet.z - half, feet.x + half, feet.y + HEIGHT * size, feet.z + half));
     }
 
     // ------------------------------------------------------------------ hitting
@@ -451,13 +463,20 @@ public class Sentinel extends StatueMob {
         this.yBodyRot = this.yHeadRot = this.getYRot();
     }
 
+    /** Both fists hit the ground: everybody below them gets crushed, everybody else has to jump over the wave. */
+    private void slamDown(ServerLevel level, Vec3 at, double radius) {
+        List<UUID> hit = this.crush(level, at, radius);
+        this.quake(level, at, (float) this.size());
+        Shockwave.start(level, this, at, this.waveReach(), this.waveDamage(), hit);
+    }
+
     /** The fist itself: hits every player who stands there. Returns who was hit. */
     private List<UUID> crush(ServerLevel level, Vec3 at, double radius) {
         List<UUID> hit = new ArrayList<>();
         for (ServerPlayer player : level.players()) {
             if (!CosmicWizard.canHit(player) || Magic.flatDistance(player.position(), at) > radius || Math.abs(player.getY() - at.y) > 3.0) continue;
             hit.add(player.getUUID());
-            Magic.hitAgain(level, player, ModDamage.source(level, ModDamage.SENTINEL_FIST, this, this), Config.SENTINEL_FIST_DAMAGE.get());
+            Magic.hitAgain(level, player, ModDamage.source(level, ModDamage.SENTINEL_FIST, this, this), this.fistDamage());
             Magic.knockAway(player, Magic.flat(player.position().subtract(this.position())), 1.1, 0.45);
         }
         return hit;
@@ -476,8 +495,8 @@ public class Sentinel extends StatueMob {
         return state.isAir() ? this.stone() : state;
     }
 
-    private void glowingFists(ServerLevel level, Vec3 up, double wide) {
-        Vec3 p = this.position().add(up);
+    private void glowingFists(ServerLevel level, double wide) {
+        Vec3 p = this.position().add(0.0, 7.4 * this.size(), 0.0);
         level.sendParticles(Magic.dust(Magic.anyColor(this.random), 1.6F), p.x, p.y, p.z, 4, wide, 0.4, wide, 0.0);
     }
 
@@ -516,6 +535,7 @@ public class Sentinel extends StatueMob {
         level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, this.stone()), c.x, c.y, c.z, 400, 1.3, 1.8, 1.3, 0.3);
         level.sendParticles(Magic.dust(Magic.GOLD, 2.4F), c.x, c.y, c.z, 80, 1.5, 1.8, 1.5, 0.0);
         this.play(ModSounds.SENTINEL_SLAM, 3.0F, 0.6F);
+        this.giveEnergyBack(level);
         this.remove(Entity.RemovalReason.KILLED);
     }
 

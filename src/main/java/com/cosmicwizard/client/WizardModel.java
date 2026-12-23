@@ -18,14 +18,18 @@ import net.minecraft.util.Mth;
  * pieces, so he can bend and break it. The body has the shape of a player, so armor fits if you turn it on in the config.
  * The Wizard statues use the same model with a normal wooden staff.
  * Phase 2 also shows the crown, the halo and the crystals that fly around him, and uses another texture.
- * The boxes and both textures come from the same generator: the texture is painted at 2x detail
+ * The Cosmic Soul Wizard has a second, bigger halo and more crystals.
+ * The boxes and all textures come from the same generator: the texture is painted at 2x detail
  * (256x256 picture on a 128x128 layout).
  */
 public class WizardModel extends HumanoidModel<WizardRenderState> {
     public static final ModelLayerLocation LAYER = new ModelLayerLocation(CosmicWizardMod.id("cosmic_wizard"), "main");
 
+    /** So much bigger is the second halo of the Cosmic Soul Wizard. */
+    private static final float HALO_SIZE = 1.45F;
+
     private final ModelPart beard, crown;
-    private final ModelPart collar, cape, capeLower, robe, halo, orbit;
+    private final ModelPart collar, cape, capeLower, robe, halo, orbit, soulHalo, soulOrbit;
     private final ModelPart staffLower, staffUpper, staffHalf, plainStaff, fist, leftFist;
 
     public WizardModel(ModelPart root) {
@@ -38,6 +42,8 @@ public class WizardModel extends HumanoidModel<WizardRenderState> {
         this.robe = this.body.getChild("robe");
         this.halo = this.body.getChild("halo");
         this.orbit = this.body.getChild("orbit");
+        this.soulHalo = this.body.getChild("halo2");
+        this.soulOrbit = this.body.getChild("orbit2");
         this.staffLower = this.rightArm.getChild("staff_lower");
         this.staffUpper = this.rightArm.getChild("staff_upper");
         this.staffHalf = this.leftArm.getChild("staff_half");
@@ -95,6 +101,15 @@ public class WizardModel extends HumanoidModel<WizardRenderState> {
                 .texOffs(110, 78).addBox(-1.0F, 1.0F, -13.0F, 2.0F, 4.0F, 2.0F)
                 .texOffs(118, 78).addBox(-1.0F, -2.0F, 11.0F, 2.0F, 4.0F, 2.0F),
                 PartPose.offset(0.0F, 5.0F, 0.0F));
+        body.addOrReplaceChild("halo2", CubeListBuilder.create()
+                .texOffs(8, 0).addBox(-12.0F, -12.0F, 0.0F, 24.0F, 24.0F, 0.0F),
+                PartPose.offset(0.0F, -4.0F, 6.8F));
+        body.addOrReplaceChild("orbit2", CubeListBuilder.create()
+                .texOffs(94, 78).addBox(-13.0F, -1.0F, -1.0F, 2.0F, 4.0F, 2.0F)
+                .texOffs(102, 78).addBox(11.0F, 0.0F, -1.0F, 2.0F, 4.0F, 2.0F)
+                .texOffs(110, 78).addBox(-1.0F, 1.0F, -13.0F, 2.0F, 4.0F, 2.0F)
+                .texOffs(118, 78).addBox(-1.0F, -2.0F, 11.0F, 2.0F, 4.0F, 2.0F),
+                PartPose.offset(0.0F, 9.0F, 0.0F));
         PartDefinition right_arm = root.addOrReplaceChild("right_arm", CubeListBuilder.create()
                 .texOffs(64, 35).addBox(-3.0F, -2.0F, -2.0F, 4.0F, 12.0F, 4.0F),
                 PartPose.offset(-5.0F, 2.0F, 0.0F));
@@ -159,9 +174,12 @@ public class WizardModel extends HumanoidModel<WizardRenderState> {
         this.crown.visible = cosmic;
         this.halo.visible = cosmic;
         this.orbit.visible = cosmic;
+        this.soulHalo.visible = state.soul;
+        this.soulOrbit.visible = state.soul;
         this.rightLeg.visible = !cosmic;
         this.leftLeg.visible = !cosmic;
-        boolean fists = state.poseTo >= CosmicWizard.POSE_FISTS_READY && state.poseTo <= CosmicWizard.POSE_FIST_LEFT;
+        boolean fists = (state.poseTo >= CosmicWizard.POSE_FISTS_READY && state.poseTo <= CosmicWizard.POSE_FIST_LEFT)
+                || state.poseTo == CosmicWizard.POSE_LIFT_LOW || state.poseTo == CosmicWizard.POSE_LIFT_HIGH;
         this.fist.visible = fists || state.poseTo == CosmicWizard.POSE_PUNCH_READY || state.poseTo == CosmicWizard.POSE_PUNCH;
         this.leftFist.visible = fists || state.poseTo == CosmicWizard.POSE_GRAB || state.poseTo == CosmicWizard.POSE_SLAM || state.poseTo == CosmicWizard.POSE_STEAL;
 
@@ -213,6 +231,20 @@ public class WizardModel extends HumanoidModel<WizardRenderState> {
             this.halo.zRot = age * 0.025F;
             this.orbit.yRot = age * 0.06F;
             this.orbit.y += Mth.sin(age * 0.1F) * 1.5F;
+        }
+        if (state.soul) { // both turn the other way
+            this.soulHalo.xScale = this.soulHalo.yScale = HALO_SIZE;
+            this.soulHalo.zRot = 0.39F - age * 0.017F;
+            this.soulOrbit.yRot = -age * 0.045F;
+            this.soulOrbit.y += Mth.cos(age * 0.08F) * 1.5F;
+        }
+        float kneel = state.kneel;
+        if (kneel > 0.0F) { // on his knees: the robe folds up on the ground and the cape lies behind him
+            this.robe.xRot += (-this.body.xRot - this.robe.xRot) * kneel;
+            this.robe.xScale = 1.0F + 0.22F * kneel;
+            this.robe.yScale = 1.0F - 0.5F * kneel;
+            this.robe.zScale = 1.0F + 0.3F * kneel;
+            this.capeLower.xRot += (1.22F - this.body.xRot - this.cape.xRot - this.capeLower.xRot) * kneel;
         }
     }
 

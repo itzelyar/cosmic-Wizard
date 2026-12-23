@@ -1,6 +1,8 @@
 # Cosmic Wizard
 
-A Forge mod for **Minecraft 26.2** (Forge **65.1.10**, Java 25). It adds a boss with two phases, the mansion he lives in, and the **Star Portal Core** he drops.
+A Forge mod for **Minecraft 26.2** (Forge **65.1.10**, Java 25). It adds a boss with two phases, the mansion he lives in, his statues that come to life, **The Cosmic Soul Wizard** who is made of their dust, and the **Star Portal Core**.
+
+**The whole story:** The Wizard → The Cosmic Wizard → 6 stone Wizards and the Sentinel → their cosmic dust circles in the middle of the hall → **The Cosmic Soul Wizard** → his last 32 stone Wizards.
 
 ## The fight
 The Wizard waits in the big hall of his mansion. The fight starts when you come within 14 blocks (and he can see you) or when you hit him. If nobody fights him for 5 minutes, he heals and starts over.
@@ -13,55 +15,70 @@ His magic is **golden**. Only the star portals are blue, so a **blue** line alwa
 | **Golden shield** | A round shield, 3 blocks wide, that always floats between him and you. It blocks everything, also arrows and hits from behind. | Every hit makes **cracks**. It takes **at least 4 hits** to break it. Then he is stunned for **1 second** and your hits do **double damage**. In phase 2 he has to **lower the shield** for telekinesis, lunge, hand combo, weapon steal and portal punch: hit him then! |
 | **Fireballs** | 3 fireballs in a row (4 when he is below half health), **40 damage** each. In 20% of the cases an **ice prison** comes first: a snow ring follows you, stops and freezes everything inside, then one fireball comes. | Keep running sideways: they fly to where you are at that moment. Leave the snow ring when it stops. A friend can break the ice with 3 hits. |
 | **Lunge** | A golden dotted line, then he rams you (8 damage) and knocks you about 20 blocks away. Up to **3 times in a row** (2 in phase 1). | Jump aside. A shield stops the damage and most of the push. |
-| **Block throw** | After a lunge he often throws 4 pieces of the ground at you, from 1x1x1 to **3x3x3** blocks, **40 damage** each. | Keep moving sideways. |
-| **Telekinesis** | A golden beam reaches for you. If it gets you, he lifts you up and slams you **3 times** (2 in phase 1) into walls, the ground or the ceiling: 15 damage each, the last one **50**. | While the beam charges: hide behind something or get 16 blocks away. Already in the air? **Hit him** (arrows work, 6 damage is enough) and he drops you. |
-| **Block slam** | 5 pieces of the ground (1x1x1 to 3x3x3) rise around you and slam into the ring on the ground: **40 damage**. They all hit in the same moment, so together they count as one hit. | The golden ring follows you, then turns white and stops: get out between the blocks. |
 | **Lightning** | 5 strikes (7 in phase 2 or below half health), 9 damage each. | Don't stand in the golden rings. |
 | **Staff burst** (phase 1) | If you stand right next to him for 2 seconds, a golden ring grows and pushes everyone away. | Step back when you see the ring. |
 
-All blocks he throws are copies. The real ones stay where they are, so he never destroys your world.
-
 ### Phase 1: The Wizard (120 health, cosmic staff)
-He has the full protection of diamond armor, but you can't see it on him.
+He has the full protection of diamond armor, but you can't see it on him. He is a normal wizard: he can't lift you up, rip out blocks or take your weapon. Only cosmic power can do that.
 
 ### The fake death
-At 0 health he falls over, the boss bar disappears and everything goes quiet. Then he slowly gets up again, takes his **cosmic staff in both hands and bends it for 2 seconds until it snaps**. Cosmic dust swirls around him, he rises, his hidden diamond armor bursts... and he is back with a new name, a new boss bar and full health. This takes about 12 seconds and nobody can hurt him during it.
+At 0 health he falls over, the boss bar disappears and everything goes quiet. Then he lifts himself up, but only **to his knees**. There he takes his **cosmic staff in both hands and bends it for 2 seconds until it snaps**. He doesn't stand up anymore: cosmic dust lifts him from the ground, his hidden diamond armor bursts... and he is back with a new name, a new boss bar and full health. This takes about 13 seconds and nobody can hurt him during it.
 
 ### Phase 2: The Cosmic Wizard (250 health)
-He **flies very fast** and can do this too:
+He **flies very fast** and has cosmic power now, so he can do this too:
 
 | Attack | What happens | What you can do |
 |---|---|---|
 | **Portal punch** | His fist glows and a **blue** dotted line shows where he will go. He dashes at you (10 damage) and a 3x3 blue star portal opens right behind you and pulls you in. You land 400 to 900 blocks away, **in the Nether or in the End** (all three are equally likely). There are always at least **200 blocks of air** around you and him. | Dodge sideways, or **block with a shield**: then no portal opens and he is stunned. |
 | **He follows you** | The portal closes behind you, and about a second later another star opens near you: he comes out and the fight goes on there. | Be ready when the second star opens. |
+| **Telekinesis** | A golden beam reaches for you. If it gets you, he lifts you up and slams you **3 times** into walls, the ground or the ceiling: 15 damage each, the last one **50**. | While the beam charges: hide behind something or get 16 blocks away. Already in the air? **Hit him** (arrows work, 6 damage is enough) and he drops you. |
+| **Block slam** | 5 pieces of the ground (1x1x1 to 3x3x3) rise around you and slam into the ring on the ground: **40 damage**. They all hit in the same moment, so together they count as one hit. | The golden ring follows you, then turns white and stops: get out between the blocks. |
+| **Block throw** | After a lunge he often throws 4 pieces of the ground at you, from 1x1x1 to **3x3x3** blocks, **40 damage** each. | Keep moving sideways. |
 | **Hand combo** | Both hands glow, he rushes at you and hits you: **50**. Then 40% chance for another hit (**40**), 60% (**30**), 80% (**20**), 90% (**10**), 80% (**20**), 80% (**20**)... until the combo ends (12 hits at most). | **Raise a shield**: the combo is over and he is stunned. Or get behind a pillar when his hands light up. |
 | **Weapon steal** | A golden beam pulls on the sword, axe, spear, mace or trident in your hand. He takes it, **stabs you 3 times** with it (20 each) and throws it 20 to 50 blocks away. | Put the weapon away, hide or hit him (6 damage) while the beam charges. **Your weapon is never lost:** it lands on solid ground, glows through walls, never disappears, and the chat tells you where it is. |
 | **Star barrage** | 7 small star portals around him shoot golden stars, 10 damage each. | Run sideways. |
 | **Portal step** | He walks through a pair of linked star portals. | You can use them too. |
 
+All blocks he throws are copies. The real ones stay where they are, so he never destroys your world.
+
 ### 5 hearts left
 When he has only 5 hearts left, nobody can hurt him for a moment. Star portals open behind everybody who fights him and pull you back **into his mansion**, he follows, and the end of the fight happens there. He can't die before that, no matter how hard you hit.
 
-**You can't get stuck:** when he goes home because nobody fights him anymore, he leaves a star that leads back to the mansion. It stays for 10 minutes.
+**You can't get stuck:** when he goes home because nobody fights him anymore, he leaves a star that leads back to the mansion. It stays for 10 minutes. And if he can't follow you after a portal punch (you closed the game in that very moment), a star opens next to you after 8 seconds.
 
 He drops the **Star Portal Core**, 4-8 diamonds, 4-8 ender pearls, 8-16 amethyst shards and a lot of experience.
 
 ## The finale: the statues wake up
 His last try to kill you: when he dies, his energy splits into golden lights that fly into the statues of his great hall.
 
-- **6 Wizard statues** with normal wooden staffs crack open and come to life (40 health each, no boss bar). They keep their distance and shoot golden bolts (10 damage). They drop some lapis, amethyst, gold or glowstone.
+- **6 stone Wizards** with normal wooden staffs crack open and come to life (40 health each, no boss bar). They keep their distance and shoot golden bolts (10 damage). They drop some lapis, amethyst, gold or glowstone.
 - **The Sentinel**, the huge statue behind the throne (more than 6 blocks tall), wakes up 10 seconds after the energy has reached it. It is a boss with its own boss bar (200 health):
 
 | Attack of the Sentinel | What happens | What you can do |
 |---|---|---|
-| **Ground slam** | Both fists hit the ground and a golden **shockwave** races over the floor: **40 damage**. It only hurts you: the awakened Wizards fly up for 1 second and let it pass below them. | **Jump** when the wave reaches you. After that its fists are stuck for a moment and your hits do 1.5 times the damage. |
+| **Ground slam** | Both fists hit the ground and a golden **shockwave** races over the floor: **40 damage**. It only hurts you: the stone Wizards fly up for 1 second and let it pass below them. | **Jump** when the wave reaches you. After that its fists are stuck for a moment and your hits do 1.5 times the damage. |
 | **Fist** | A golden ring follows you, turns white and stops, then a fist comes down on it: **80 damage**. | Get out of the ring. A shield doesn't help. Even full Protection IV netherite armor is not enough. |
 | **Leap** | It jumps to you from far away and lands with a shockwave. | Leave the big ring, then jump over the wave. |
 | **Through the ground** | If it can't reach you, it sinks into the ground and comes out next to you. | Watch for the ring on the ground. |
 
-Below half health it often slams two times in a row. The Sentinel and the Wizards only fight against players and never hurt each other. It drops 4-8 gold blocks, 4-8 diamonds, 1-3 netherite scrap and an enchanted golden apple.
+Below half health it often slams two times in a row. The Sentinel and the stone Wizards only fight against players and never hurt each other. It drops 4-8 gold blocks, 4-8 diamonds, 1-3 netherite scrap and an enchanted golden apple.
 
 No statues around, because the mansion is from an older version of the mod or he was summoned somewhere else? Then statues rise out of the ground around you.
+
+## The Cosmic Soul Wizard
+**The dust:** every stone Wizard and the Sentinel leave a piece of **cosmic dust** when they die. It flies into the middle of the great hall (above the glowing star on the floor) and goes round and round in a circle. When all 7 are dead, the pieces spin faster and faster, come together... and he is back: **The Cosmic Soul Wizard** (300 health, red boss bar): bigger than before, made of golden dust, with a black face and burning eyes. This time he is here to destroy you.
+
+He can do **everything The Cosmic Wizard can do**, with 40% shorter pauses, and more:
+
+| What | When | Good to know |
+|---|---|---|
+| **He calls stone Wizards out of the ground** | **4** when the fight begins, **8** when he has lost 50% of his health, **16** at 75%, **32** at 95% | They have 20 health each. Nobody can hurt him while he calls them. No hit is so hard that he skips a call. The more of them there are, the slower each one shoots. |
+| **The last 32** | At 95% he goes back to the mansion and gives them all the energy he has left: he fades away and **dies**. | His loot glows and never disappears, so take your time. You still have to beat the 32 **without him**. The game counts them down, and the last 3 glow through walls. |
+| **He builds a Sentinel** | Every 35 seconds, one at a time | It is made of copies of the **blocks in the ground** right there: grass and dirt outside, netherrack in the Nether, the floor of his mansion... It is smaller and weaker than the real one: 80 health, fist 40 damage, shockwave 20 damage, **no boss bar**. Nobody can hurt it while the blocks still fly together. |
+
+If he punches you into another dimension, his helpers turn to dust and come out of the ground again where he arrives.
+
+He drops a **Nether Star**, 2-4 netherite ingots, 8-16 diamonds, 1-2 enchanted golden apples, 4-8 echo shards and even more experience.
 
 ## Star Portal Core
 Right-click opens a menu:
@@ -84,8 +101,12 @@ The mansion spawns in new chunks in plains, sunflower plains, meadows, forests (
 | `/summon cosmicwizard:cosmic_wizard ~ ~ ~ {Phase:2}` | summon him right in phase 2 |
 | `/summon cosmicwizard:cosmic_wizard ~ ~ ~ {Phase:2,WizardHealth:12d}` | phase 2, right before his last 5 hearts |
 | `/summon cosmicwizard:sentinel` | summon the Sentinel (awake) |
-| `/summon cosmicwizard:statue_wizard` | summon an awakened Wizard |
+| `/summon cosmicwizard:statue_wizard` | summon a stone Wizard (awake) |
 | `/summon cosmicwizard:sentinel ~ ~ ~ {StatueState:0}` | only the statue. Works with `statue_wizard` too, and both wake up when he dies |
+| `/summon cosmicwizard:cosmic_dust ~ ~ ~ {Pieces:7,Here:7}` | all 7 pieces of dust come together here and turn into the Cosmic Soul Wizard |
+| `/summon cosmicwizard:cosmic_soul_wizard` | summon the Cosmic Soul Wizard |
+| `/summon cosmicwizard:cosmic_soul_wizard ~ ~ ~ {WizardHealth:16d,Waves:3}` | right before he calls his last 32 |
+| `/summon cosmicwizard:ground_sentinel` | a Sentinel made of the blocks below it |
 | `/locate structure cosmicwizard:wizard_mansion` | find the nearest mansion |
 | `/place structure cosmicwizard:wizard_mansion` | build a mansion where you stand (with the boss inside) |
 | `/give @s cosmicwizard:star_portal_core` | get the Star Portal Core |
@@ -113,10 +134,14 @@ Start the game once with the mod, then open **`config/cosmicwizard-common.toml`*
 | **Portal destinations** | `[cosmic_wizard]` | `portalDestinations` (`"same", "minecraft:the_nether", "minecraft:the_end"`), `minimumDistance` (400), `maximumDistance` (900) |
 | Way back to the mansion | `[cosmic_wizard]` | `wayHomeSeconds` (600, 0 = stays until you use it) |
 | The finale | `[finale]` | `enabled` (true), `wizards` (6, only if there are no statues), `wizardHealth` (40), `wizardDamage` (10), `sentinel` (true), `sentinelWakesUpAfterSeconds` (10), `sentinelHealth` (200), `shockwaveDamage` (40), `shockwaveRadius` (14), `sentinelFistDamage` (80), `sentinelBarColor` (YELLOW) |
+| The Cosmic Soul Wizard | `[soul_wizard]` | `enabled` (true), `health` (300), `pauseFactor` (0.6), `barColor` (RED) |
+| **His stone Wizards** | `[soul_wizard]` | `stoneWizards` (4, 8, 16, 32), `atDamagePercent` (0, 50, 75, 95), `stoneWizardHealth` (20) |
+| His Sentinel | `[soul_wizard]` | `buildsSentinels` (true), `sentinelCooldownSeconds` (35), `sentinelHealth` (80), `sentinelFistDamage` (40), `sentinelShockwaveDamage` (20) |
 | Star Portal Core | `[star_portal_core]` | `cooldownSeconds` (10), `durabilityPerPortal` (1, 0 = never wears out), `portalSeconds` (30), `blockedDimensions` (empty) |
 
 Lunge, lightning, portal punch and staff burst do less damage on Easy and more on Hard, like normal mobs. Everything else does exactly the number from the config on every difficulty. Armor helps against all of it.
 If you update from an older version, the game adds the new settings by itself.
+Is your computer too slow for 32 stone Wizards? Change `stoneWizards`, for example to `[3, 5, 8, 12]`.
 
 **Sounds:** every sound of the fight has its own name (`shield.break`, `portal.open`, `grab.slam`...). A resource pack can replace each one in `assets/cosmicwizard/sounds.json`.
 **Which items he can steal:** `data/cosmicwizard/tags/item/can_be_stolen.json`.
@@ -131,6 +156,9 @@ If you update from an older version, the game adds the new settings by itself.
 | `entity/CosmicWizard` | the boss: AI, attacks, fake death, phases, last stand, boss bar |
 | `entity/Finale` | what happens when he dies: finds the statues (or lets new ones rise) and sends his energy to them |
 | `entity/StatueMob`, `StatueWizard`, `Sentinel` | the statues: stone, waking up, awake, and how they fight |
+| `entity/CosmicDust` | the circle of dust in the middle of the hall |
+| `entity/SoulWizard` | the Cosmic Soul Wizard: built on top of `CosmicWizard`, only what is different |
+| `entity/GroundSentinel` | the Sentinel made of blocks: built on top of `Sentinel` |
 | `entity/CosmicEnergy`, `Shockwave`, `FlyingWeapon` | the golden lights, the shockwave, your stolen weapon in the air |
 | `entity/Magic` | small tools they all share, and the golden colors |
 | `entity/StarPortal`, `portal/PortalTravel` | the star portals, safe landing, destinations |
@@ -140,6 +168,13 @@ If you update from an older version, the game adds the new settings by itself.
 | `client/` | models, renderers, the golden shield and the menu |
 
 ## Changes
+**1.3.0**
+- **The Cosmic Soul Wizard:** the dust of the 6 stone Wizards and the Sentinel circles in the middle of the hall. When all are dead it comes together, and he is back. He calls 4, 8, 16 and 32 stone Wizards, builds a Sentinel out of the ground, and dies when his energy is used up.
+- He stays on his knees while he breaks the staff, he doesn't stand up anymore.
+- Only The Cosmic Wizard can lift you up, use blocks and take your weapon. The normal Wizard can't.
+- You can't get stuck in another dimension anymore if you close the game right after a portal punch.
+- A star portal that was closing when you closed the game doesn't stay open forever anymore.
+
 **1.2.0**
 - **The finale:** when he dies, his energy wakes up 6 Wizard statues and the Sentinel, a new boss with a shockwave. New mansions have the statues in the great hall.
 - With 5 hearts left he pulls you back into his mansion.

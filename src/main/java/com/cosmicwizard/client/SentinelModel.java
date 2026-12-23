@@ -38,7 +38,32 @@ public class SentinelModel extends EntityModel<SentinelRenderState> {
             {0.7F, 0.0F, 0.0F, 0.55F, 0.0F, 0.0F, -0.55F, 0.0F, 0.12F, -0.15F, 0.0F, 0.0F, -0.55F, 0.0F, -0.12F, -0.15F, 0.0F, 0.0F, 8.5F}, // DYING
     };
 
+    /**
+     * The body of a Sentinel made of blocks, one row per block: which limb it belongs to, its box (x, y, z, width, height,
+     * depth, 16 = one block), which of the picked blocks it is (GroundSentinel.CHEST...), and how high it is above the ground.
+     */
+    static final float[][] BLOCKS = {
+            {0.0F, -10.0F, -20.0F, -6.0F, 10.0F, 14.0F, 12.0F, 0.0F, 29.4F},
+            {0.0F, 0.0F, -20.0F, -6.0F, 10.0F, 14.0F, 12.0F, 0.0F, 29.4F},
+            {0.0F, -7.0F, -6.0F, -4.0F, 14.0F, 9.0F, 8.0F, 1.0F, 18.0F},
+            {1.0F, -4.0F, -8.0F, -5.0F, 8.0F, 9.0F, 8.0F, 2.0F, 38.4F},
+            {2.0F, -8.0F, -6.0F, -6.0F, 10.0F, 8.0F, 12.0F, 3.0F, 34.9F},
+            {2.0F, -6.0F, 2.0F, -4.0F, 7.0F, 11.0F, 8.0F, 3.0F, 25.4F},
+            {3.0F, -5.0F, 0.0F, -5.0F, 10.0F, 8.0F, 10.0F, 3.0F, 16.4F},
+            {3.0F, -6.0F, 8.0F, -6.0F, 12.0F, 10.0F, 12.0F, 4.0F, 8.3F},
+            {4.0F, -2.0F, -6.0F, -6.0F, 10.0F, 8.0F, 12.0F, 3.0F, 34.9F},
+            {4.0F, -1.0F, 2.0F, -4.0F, 7.0F, 11.0F, 8.0F, 3.0F, 25.4F},
+            {5.0F, -5.0F, 0.0F, -5.0F, 10.0F, 8.0F, 10.0F, 3.0F, 16.4F},
+            {5.0F, -6.0F, 8.0F, -6.0F, 12.0F, 10.0F, 12.0F, 4.0F, 8.3F},
+            {6.0F, -4.0F, -1.0F, -4.0F, 8.0F, 11.0F, 8.0F, 5.0F, 12.8F},
+            {7.0F, -5.0F, 0.0F, -5.0F, 10.0F, 9.0F, 11.0F, 5.0F, 4.5F},
+            {8.0F, -4.0F, -1.0F, -4.0F, 8.0F, 11.0F, 8.0F, 5.0F, 12.8F},
+            {9.0F, -5.0F, 0.0F, -5.0F, 10.0F, 9.0F, 11.0F, 5.0F, 4.5F},
+    };
+
     private final ModelPart body, head, core, tab, rightArm, rightFore, leftArm, leftFore, rightLeg, rightShin, leftLeg, leftShin;
+    /** The way through the parts to every limb in the list above. */
+    final ModelPart[][] limbs;
 
     public SentinelModel(ModelPart root) {
         super(root);
@@ -54,6 +79,16 @@ public class SentinelModel extends EntityModel<SentinelRenderState> {
         this.rightShin = this.rightLeg.getChild("right_shin");
         this.leftLeg = root.getChild("left_leg");
         this.leftShin = this.leftLeg.getChild("left_shin");
+        this.limbs = new ModelPart[][] {{this.body}, {this.body, this.head}, {this.body, this.rightArm}, {this.body, this.rightArm, this.rightFore}, {this.body, this.leftArm}, {this.body, this.leftArm, this.leftFore}, {this.rightLeg}, {this.rightLeg, this.rightShin}, {this.leftLeg}, {this.leftLeg, this.leftShin}};
+    }
+
+    /** For the one made of blocks: it moves like the real one, but only the glowing core is drawn. The renderer adds the blocks. */
+    static SentinelModel onlyCore(ModelPart root) {
+        SentinelModel model = new SentinelModel(root);
+        for (ModelPart[] limb : model.limbs) limb[limb.length - 1].skipDraw = true;
+        model.tab.visible = false;
+        model.body.getChild("back").visible = false;
+        return model;
     }
 
     public static LayerDefinition createBodyLayer() {
@@ -119,6 +154,7 @@ public class SentinelModel extends EntityModel<SentinelRenderState> {
         float[] a = new float[from.length];
         for (int i = 0; i < a.length; i++) a[i] = from[i] + (to[i] - from[i]) * t;
 
+        this.core.visible = state.showCore;
         float swing = 0.0F;
         if (!state.frozen) {
             float age = state.ageInTicks;

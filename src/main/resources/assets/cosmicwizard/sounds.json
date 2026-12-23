@@ -521,6 +521,78 @@
       }
     ]
   },
+  "dust.arrive": {
+    "subtitle": "subtitles.cosmicwizard.dust.arrive",
+    "sounds": [
+      {
+        "name": "minecraft:block.end_portal_frame.fill",
+        "type": "event"
+      }
+    ]
+  },
+  "dust.gather": {
+    "subtitle": "subtitles.cosmicwizard.dust.gather",
+    "sounds": [
+      {
+        "name": "minecraft:block.conduit.activate",
+        "type": "event"
+      }
+    ]
+  },
+  "soul.appear": {
+    "subtitle": "subtitles.cosmicwizard.soul.appear",
+    "sounds": [
+      {
+        "name": "minecraft:entity.wither.spawn",
+        "type": "event"
+      }
+    ]
+  },
+  "soul.hurt": {
+    "subtitle": "subtitles.cosmicwizard.soul.hurt",
+    "sounds": [
+      {
+        "name": "minecraft:entity.phantom.hurt",
+        "type": "event"
+      }
+    ]
+  },
+  "soul.death": {
+    "subtitle": "subtitles.cosmicwizard.soul.death",
+    "sounds": [
+      {
+        "name": "minecraft:entity.wither.death",
+        "type": "event"
+      }
+    ]
+  },
+  "soul.call": {
+    "subtitle": "subtitles.cosmicwizard.soul.call",
+    "sounds": [
+      {
+        "name": "minecraft:event.raid.horn",
+        "type": "event"
+      }
+    ]
+  },
+  "soul.build": {
+    "subtitle": "subtitles.cosmicwizard.soul.build",
+    "sounds": [
+      {
+        "name": "minecraft:entity.warden.emerge",
+        "type": "event"
+      }
+    ]
+  },
+  "victory": {
+    "subtitle": "subtitles.cosmicwizard.victory",
+    "sounds": [
+      {
+        "name": "minecraft:ui.toast.challenge_complete",
+        "type": "event"
+      }
+    ]
+  },
   "punch.charge": {
     "subtitle": "subtitles.cosmicwizard.punch.charge",
     "sounds": [

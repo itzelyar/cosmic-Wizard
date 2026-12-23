@@ -90,15 +90,15 @@ public final class Config {
             .defineInRange("iceSeconds", 3.0, 0.5, 30.0);
     static { B.pop(); }
 
-    static { B.comment("Both phases: telekinesis. He lifts you up with magic and slams you everywhere").push("telekinesis"); }
+    static { B.comment("Phase 2: telekinesis. He lifts you up with magic and slams you everywhere").push("telekinesis"); }
     public static final ForgeConfigSpec.DoubleValue GRAB_COOLDOWN = B
-            .comment("Seconds between two of these attacks (twice as long in phase 1)")
+            .comment("Seconds between two of these attacks")
             .defineInRange("cooldownSeconds", 7.0, 0.0, 600.0);
     public static final ForgeConfigSpec.IntValue GRAB_WARNING = B
             .comment("Ticks until the magic beam has you. Hide behind something or get 16 blocks away and it breaks")
             .defineInRange("warningTicks", 22, 5, 200);
     public static final ForgeConfigSpec.IntValue GRAB_SLAMS = B
-            .comment("How many times he slams you: into walls, the ground and the ceiling (one less in phase 1)")
+            .comment("How many times he slams you: into walls, the ground and the ceiling")
             .defineInRange("slams", 3, 1, 20);
     public static final ForgeConfigSpec.DoubleValue GRAB_DAMAGE = B
             .comment("Damage of every slam except the last one (exactly this much on every difficulty, armor still helps)")
@@ -122,11 +122,11 @@ public final class Config {
             .comment("He lunges 1 to this many times in a row (one less in phase 1)")
             .defineInRange("mostInARow", 3, 1, 20);
     public static final ForgeConfigSpec.DoubleValue COMBO_CHANCE = B
-            .comment("How often he throws blocks right after the last lunge (0.0 = never, 1.0 = always)")
+            .comment("Phase 2: how often he throws blocks right after the last lunge (0.0 = never, 1.0 = always)")
             .defineInRange("blockThrowChance", 0.5, 0.0, 1.0);
     static { B.pop(); }
 
-    static { B.comment("Both phases: he rips blocks out of the ground, from 1x1x1 up to 3x3x3.",
+    static { B.comment("Phase 2: he rips blocks out of the ground, from 1x1x1 up to 3x3x3.",
             "They are only copies, the real blocks stay where they are").push("cosmic_blocks"); }
     public static final ForgeConfigSpec.IntValue BIGGEST_BLOCK = B
             .comment("The biggest piece he can lift: 1 = 1x1x1, 2 = 2x2x2, 3 = 3x3x3. The size is random")
@@ -248,7 +248,7 @@ public final class Config {
             .comment("If there are no Wizard statues around (an old mansion, or he was summoned somewhere else), this many rise out of the ground")
             .defineInRange("wizards", 6, 0, 30);
     public static final ForgeConfigSpec.DoubleValue STATUE_HEALTH = B
-            .comment("Health of each awakened Wizard statue")
+            .comment("Health of each stone Wizard")
             .defineInRange("wizardHealth", 40.0, 1.0, 1000.0);
     public static final ForgeConfigSpec.DoubleValue STATUE_DAMAGE = B
             .comment("Damage of their golden bolts (exactly this much on every difficulty, armor still helps)")
@@ -276,6 +276,49 @@ public final class Config {
             .defineEnum("sentinelBarColor", BossEvent.BossBarColor.YELLOW);
     static { B.pop(); }
 
+    // ------------------------------------------------------------------ the last fight
+    static { B.comment("The Cosmic Soul Wizard: when all statues are dead, their cosmic dust comes together in the middle of the mansion",
+            "and he is back. He can do everything The Cosmic Wizard can do (all the settings above count for him too), and more").push("soul_wizard"); }
+    public static final ForgeConfigSpec.BooleanValue SOUL_ENABLED = B
+            .comment("false = the fight is over when all statues are dead")
+            .define("enabled", true);
+    public static final ForgeConfigSpec.DoubleValue SOUL_HEALTH = B
+            .comment("Health of The Cosmic Soul Wizard")
+            .defineInRange("health", 300.0, 1.0, 1000.0);
+    public static final ForgeConfigSpec.DoubleValue SOUL_PAUSE = B
+            .comment("How long he waits between two attacks. 1.0 = like The Cosmic Wizard, 0.6 = 40% less, 0.0 = no pause at all")
+            .defineInRange("pauseFactor", 0.6, 0.0, 3.0);
+    public static final ForgeConfigSpec.EnumValue<BossEvent.BossBarColor> SOUL_BAR_COLOR = B
+            .comment("Boss bar color of The Cosmic Soul Wizard")
+            .defineEnum("barColor", BossEvent.BossBarColor.RED);
+    public static final ForgeConfigSpec.ConfigValue<List<? extends Integer>> WAVE_SIZES = B
+            .comment("How many stone Wizards he calls the 1st, 2nd, 3rd... time.",
+                    "The last ones cost him all the energy he has left: after them he dies. Empty = he never calls any and dies like a normal boss")
+            .defineListAllowEmpty("stoneWizards", List.of(4, 8, 16, 32), Config::isPositive);
+    public static final ForgeConfigSpec.ConfigValue<List<? extends Integer>> WAVE_DAMAGE = B
+            .comment("How much of his health he must have lost (in percent) until he calls them the 1st, 2nd, 3rd... time.",
+                    "He can't lose more than that before he has called them, no matter how hard you hit")
+            .defineListAllowEmpty("atDamagePercent", List.of(0, 50, 75, 95), Config::isPositive);
+    public static final ForgeConfigSpec.DoubleValue CALLED_WIZARD_HEALTH = B
+            .comment("Health of each stone Wizard he calls (the statues of the mansion have more, see wizardHealth above)")
+            .defineInRange("stoneWizardHealth", 20.0, 1.0, 1000.0);
+    public static final ForgeConfigSpec.BooleanValue GROUND_SENTINEL_ENABLED = B
+            .comment("true = he builds Sentinels out of the blocks in the ground. They are weaker than the real one and have no boss bar")
+            .define("buildsSentinels", true);
+    public static final ForgeConfigSpec.DoubleValue GROUND_SENTINEL_COOLDOWN = B
+            .comment("Seconds until he can build the next one. He never has more than one at a time")
+            .defineInRange("sentinelCooldownSeconds", 35.0, 1.0, 3600.0);
+    public static final ForgeConfigSpec.DoubleValue GROUND_SENTINEL_HEALTH = B
+            .comment("Health of a Sentinel made of blocks (the real one has 200)")
+            .defineInRange("sentinelHealth", 80.0, 1.0, 1000.0);
+    public static final ForgeConfigSpec.DoubleValue GROUND_SENTINEL_FIST = B
+            .comment("Damage when it slams its fist right on you (the real one: 80)")
+            .defineInRange("sentinelFistDamage", 40.0, 0.0, 1000.0);
+    public static final ForgeConfigSpec.DoubleValue GROUND_SENTINEL_WAVE = B
+            .comment("Damage of its shockwave (the real one: 40). Jump over it!")
+            .defineInRange("sentinelShockwaveDamage", 20.0, 0.0, 1000.0);
+    static { B.pop(); }
+
     // ------------------------------------------------------------------ the item
     static { B.comment("The Star Portal Core (the item he drops)").push("star_portal_core"); }
     public static final ForgeConfigSpec.DoubleValue CORE_COOLDOWN = B
@@ -299,8 +342,8 @@ public final class Config {
     }
 
     /** Entry number `index` of a list of numbers. After the end of the list the last one counts. */
-    public static double at(ForgeConfigSpec.ConfigValue<List<? extends Double>> list, int index, double ifEmpty) {
-        List<? extends Double> values = list.get();
+    public static double at(ForgeConfigSpec.ConfigValue<? extends List<? extends Number>> list, int index, double ifEmpty) {
+        List<? extends Number> values = list.get();
         if (values.isEmpty()) return ifEmpty;
         Object value = values.get(Math.min(index, values.size() - 1)); // somebody may write 50 instead of 50.0
         return value instanceof Number n ? n.doubleValue() : ifEmpty;

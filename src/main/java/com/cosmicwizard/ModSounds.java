@@ -89,6 +89,15 @@ public final class ModSounds {
     public static final RegistryObject<SoundEvent> SENTINEL_DEATH = register("sentinel.death");
     public static final RegistryObject<SoundEvent> SENTINEL_DIG = register("sentinel.dig");
 
+    public static final RegistryObject<SoundEvent> DUST_ARRIVE = register("dust.arrive");
+    public static final RegistryObject<SoundEvent> DUST_GATHER = register("dust.gather");
+    public static final RegistryObject<SoundEvent> SOUL_APPEAR = register("soul.appear");
+    public static final RegistryObject<SoundEvent> SOUL_HURT = register("soul.hurt");
+    public static final RegistryObject<SoundEvent> SOUL_DEATH = register("soul.death");
+    public static final RegistryObject<SoundEvent> SOUL_CALL = register("soul.call");
+    public static final RegistryObject<SoundEvent> SOUL_BUILD = register("soul.build");
+    public static final RegistryObject<SoundEvent> VICTORY = register("victory");
+
     private static RegistryObject<SoundEvent> register(String name) {
         return SOUNDS.register(name, () -> SoundEvent.createVariableRangeEvent(CosmicWizardMod.id(name)));
     }

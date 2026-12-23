@@ -33,7 +33,7 @@ final class WizardPoses {
             {0.05F, 0.3F, 0.0F, 0.12F, 0.45F, 0.0F, 0.25F, 0.0F, 0.5F, -0.95F, 1.15F, 0.0F, 0.5F, 0.0F, 0.0F, 0.3F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F}, // SLAM
             {-0.55F, 0.0F, 0.0F, 0.62F, 0.0F, 0.0F, 0.95F, 0.0F, 0.3F, 0.95F, 0.0F, -0.3F, 0.9F, 0.0F, 0.0F, 0.8F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F}, // DASH
             {0.0F, 0.0F, 0.0F, 0.1F, -0.2F, 0.0F, -2.4F, -0.1F, 0.1F, -1.35F, 0.2F, 0.0F, 0.4F, 0.0F, 0.0F, 0.1F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F}, // THROW
-            {0.45F, 0.0F, 0.0F, 0.42F, 0.0F, 0.0F, -1.0F, 0.1F, 0.1F, -0.55F, 0.25F, 0.0F, -0.9F, 0.0F, 0.05F, 0.5F, 0.0F, -0.05F, 1.0F, -0.1F, -0.1F, 1.0F, -0.1F, -0.1F, 0.0F, 0.0F, 0.0F}, // KNEELING
+            {0.5F, 0.0F, 0.0F, 0.4F, 0.0F, 0.0F, -1.75F, 0.1F, 0.12F, -0.75F, 0.15F, 0.1F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 1.75F, -0.1F, -0.12F, 1.75F, -0.1F, -0.12F, 0.0F, 0.0F, 0.0F}, // KNEELING
             {0.22F, 0.0F, 0.0F, 0.05F, 0.0F, 0.0F, -1.3F, -0.1F, 0.0F, -1.3F, 0.1F, 0.0F, 0.1F, 0.0F, 0.06F, -0.1F, 0.0F, -0.06F, 0.1F, -1.3F, 1.5708F, 0.1F, -1.3F, 1.5708F, 5.1036F, 0.9934F, 0.863F}, // STAFF_HOLD
             {-0.25F, 0.0F, 0.0F, -0.08F, 0.0F, 0.0F, -1.15F, 0.75F, 0.25F, -1.15F, -0.75F, -0.25F, 0.15F, 0.0F, 0.08F, -0.15F, 0.0F, -0.08F, 0.8654F, -0.7621F, 0.6448F, -0.7909F, -0.8408F, 2.6197F, 5.1766F, -0.4667F, -1.9108F}, // STAFF_SNAP
             {-0.1F, 0.0F, 0.0F, 0.12F, 0.45F, 0.0F, 0.75F, 0.0F, 0.4F, -1.45F, 0.35F, 0.0F, 0.4F, 0.0F, 0.0F, 0.1F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F}, // FISTS_READY
@@ -42,9 +42,11 @@ final class WizardPoses {
             {-0.05F, 0.0F, 0.0F, 0.05F, -0.35F, 0.0F, -0.95F, -0.35F, 0.2F, -1.62F, 0.1F, 0.0F, 0.35F, 0.0F, 0.0F, 0.1F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F}, // STEAL
             {-0.05F, 0.0F, 0.0F, 0.05F, 0.55F, 0.0F, 0.75F, 0.0F, 0.3F, -1.25F, 0.35F, 0.0F, 0.4F, 0.0F, 0.0F, 0.1F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F}, // STAB_READY
             {-0.2F, 0.0F, 0.0F, 0.42F, -0.5F, 0.0F, -0.42F, -0.2F, 0.0F, 0.7F, 0.0F, -0.45F, 0.7F, 0.0F, 0.0F, 0.5F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F}, // STAB
-            {-0.55F, 0.0F, 0.0F, -0.12F, 0.0F, 0.0F, -2.45F, 0.0F, 0.75F, -2.45F, 0.0F, -0.75F, 0.3F, 0.0F, 0.0F, 0.15F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F}, // LAST_STAND
+            {-0.55F, 0.0F, 0.0F, -0.12F, 0.0F, 0.0F, -2.7F, 0.0F, -0.78F, -2.7F, 0.0F, 0.78F, 0.3F, 0.0F, 0.0F, 0.15F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F}, // LAST_STAND
             {0.12F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, -0.72F, 0.12F, 0.1F, -0.95F, 0.75F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.72F, -0.08F, -0.13F, 0.72F, -0.08F, -0.13F, 0.0F, 0.0F, 0.0F}, // STATUE
             {-0.1F, 0.0F, 0.0F, -0.05F, 0.0F, 0.0F, -0.55F, 0.0F, 0.55F, 0.15F, 0.0F, -1.25F, 0.9F, 0.0F, 0.0F, 0.4F, 0.0F, 0.0F, 0.7F, 0.0F, -0.4F, 0.7F, 0.0F, -0.4F, 0.0F, 0.0F, 0.0F}, // HOP
+            {0.25F, 0.0F, 0.0F, 0.45F, 0.0F, 0.0F, -0.95F, 0.0F, 0.35F, -0.95F, 0.0F, -0.35F, 0.4F, 0.0F, 0.0F, 0.2F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F}, // LIFT_LOW
+            {-0.35F, 0.0F, 0.0F, -0.18F, 0.0F, 0.0F, -2.45F, 0.0F, -0.62F, -2.45F, 0.0F, 0.62F, 0.35F, 0.0F, 0.0F, 0.15F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F}, // LIFT_HIGH
     };
 
     /** The same numbers in the moment before the staff snaps. */
@@ -52,6 +54,10 @@ final class WizardPoses {
     /** After that the upper half stays in his left hand. */
     static final float[] HALF_ANGLES = {-0.8654F, -0.7621F, 2.4968F};
     static final float[] HALF_SHIFT = {-5.1766F, -0.4667F, -1.9108F};
+
+    /** So far his body sinks down when he is on his knees (in blocks), and the angle of his legs then. */
+    static final float KNEEL = 0.4375F;
+    private static final float KNEEL_LEG = 1.3F;
 
     /** The arm that holds the golden shield. */
     private static final float[] SHIELD_ARM = {-1.4F, 0.3F, 0.0F};
@@ -105,6 +111,15 @@ final class WizardPoses {
         model.leftArm.z = -5.0F * Mth.sin(twist);
         model.rightLeg.y = model.leftLeg.y = 12.0F * Mth.cos(lean);
         model.rightLeg.z = model.leftLeg.z = 12.0F * Mth.sin(lean);
+        if (state.kneel > 0.0F) { // his legs lie on the ground behind him, below the cape
+            for (ModelPart leg : new ModelPart[] {model.rightLeg, model.leftLeg}) {
+                leg.xRot += (KNEEL_LEG - leg.xRot) * state.kneel;
+                leg.yRot += ((leg == model.rightLeg ? 0.1F : -0.1F) - leg.yRot) * state.kneel;
+                leg.zRot *= 1.0F - state.kneel;
+                leg.yScale = 1.0F - 0.15F * state.kneel;
+                leg.zScale = 1.0F - 0.4F * state.kneel;
+            }
+        }
         return a;
     }
 

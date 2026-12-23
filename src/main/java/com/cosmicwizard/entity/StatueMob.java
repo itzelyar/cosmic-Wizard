@@ -15,6 +15,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
@@ -26,8 +27,11 @@ import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.UUID;
+
 /**
- * A statue that can come to life: the Wizard statues and the Sentinel in his mansion.
+ * A statue that can come to life: the Wizard statues and the Sentinel in his mansion, and the ones that the
+ * Cosmic Soul Wizard calls out of the ground.
  *
  *  STATUE  it is only stone. It doesn't move and nothing can hurt it.
  *  WAKING  the energy of the dead Wizard has reached it: it shakes, golden cracks run over the stone.
@@ -46,6 +50,8 @@ public abstract class StatueMob extends Monster {
     private int wakeLeft;
     private int riseLeft;        // > 0: comes out of the ground
     private double riseStep;
+    private UUID circle;         // the circle of cosmic dust in the middle of the mansion that waits for its energy
+    private UUID master;         // the Cosmic Soul Wizard who has called it (statues of the mansion have none)
 
     // client: smooth animations
     public int poseFrom, poseTo;
@@ -85,6 +91,38 @@ public abstract class StatueMob extends Monster {
 
     /** What flies around when it cracks. */
     protected BlockState stone() { return Blocks.STONE_BRICKS.defaultBlockState(); }
+
+    // ------------------------------------------------------------------ whose energy is inside
+
+    /** When it dies, its energy flies into this circle. */
+    void belongTo(CosmicDust dust) { this.circle = dust.getUUID(); }
+
+    void setMaster(UUID master) { this.master = master; }
+
+    UUID getMaster() { return this.master; }
+
+    /** It is dead: its piece of the cosmic energy flies back to the middle of the mansion. */
+    protected void giveEnergyBack(ServerLevel level) {
+        if (this.circle != null && level.getEntity(this.circle) instanceof CosmicDust dust) dust.collect(level, this);
+    }
+
+    /** Nothing holds it together anymore: it falls apart at once and leaves nothing behind. */
+    void crumble(ServerLevel level) {
+        if (this.isRemoved()) return;
+        Vec3 c = this.getBoundingBox().getCenter();
+        double w = this.getBbWidth() * 0.4, h = this.getBbHeight() * 0.35;
+        level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, this.stone()), c.x, c.y, c.z, (int) (40.0 + 90.0 * w), w, h, w, 0.12);
+        level.sendParticles(Magic.dust(Magic.GOLD, 1.5F), c.x, c.y, c.z, 20, w, h, w, 0.0);
+        this.play(ModSounds.STATUE_CRACK, 1.4F, 0.6F);
+        this.discard();
+    }
+
+    /** Only the statues of the mansion have something inside. The ones he has called are pure magic: just a bit of experience. */
+    @Override
+    protected void dropAllDeathLoot(ServerLevel level, DamageSource source) {
+        if (this.master == null) super.dropAllDeathLoot(level, source);
+        else ExperienceOrb.award(level, this.position(), 5);
+    }
 
     // ------------------------------------------------------------------ stone, waking up, awake
 
@@ -158,6 +196,7 @@ public abstract class StatueMob extends Monster {
             }
             return;
         }
+        if (this.isStatue() && this.master != null && this.tickCount > 160) this.wakeUp(10); // his energy got lost on the way
         if (this.getState() != WAKING) return;
         this.wakeLeft--;
         int done = this.getWakeTime() - this.wakeLeft;
@@ -272,6 +311,8 @@ public abstract class StatueMob extends Monster {
         out.putInt("WakeLeft", this.wakeLeft);
         out.putInt("RiseLeft", this.riseLeft);
         out.putDouble("RiseStep", this.riseStep);
+        out.putString("Circle", this.circle == null ? "" : this.circle.toString());
+        out.putString("Master", this.master == null ? "" : this.master.toString());
     }
 
     @Override
@@ -290,7 +331,14 @@ public abstract class StatueMob extends Monster {
         }
         this.riseLeft = in.getIntOr("RiseLeft", 0);
         this.riseStep = in.getDoubleOr("RiseStep", 0.0);
+        this.circle = readId(in, "Circle");
+        this.master = readId(in, "Master");
         if (this.riseLeft > 0) this.noPhysics = true;
+    }
+
+    private static UUID readId(ValueInput in, String key) {
+        String id = in.getStringOr(key, "");
+        return id.length() == 36 ? UUID.fromString(id) : null;
     }
 
     @Override

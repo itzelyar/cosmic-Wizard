@@ -16,6 +16,7 @@ import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -50,16 +51,7 @@ public class CosmicBlockRenderer extends EntityRenderer<CosmicBlock, CosmicBlock
         for (int i = 0; i < cells.length; i++) {
             boolean hidden = size == 3 && i == 13; // the one in the middle
             if (hidden || cells[i].isAir() || cells[i].getRenderShape() != RenderShape.MODEL) continue;
-            MovingBlockRenderState block = new MovingBlockRenderState();
-            block.randomSeedPos = pos;
-            block.blockPos = pos;
-            block.blockState = cells[i];
-            if (piece.level() instanceof ClientLevel level) {
-                block.biome = level.getBiome(pos);
-                block.cardinalLighting = level.cardinalLighting();
-                block.lightEngine = level.getLightEngine();
-            }
-            state.blocks[i] = block;
+            state.blocks[i] = blockAt(piece.level(), pos, cells[i]);
         }
         // starts straight (it comes out of the ground) and then tumbles, big pieces slower than small ones
         float age = piece.tickCount + partialTick;
@@ -68,6 +60,20 @@ public class CosmicBlockRenderer extends EntityRenderer<CosmicBlock, CosmicBlock
         state.spinX = speed * (0.6F + (id % 5) * 0.2F);
         state.spinY = speed * (id % 2 == 0 ? 1.0F : -1.0F);
         state.spinZ = speed * ((id % 3) - 1) * 0.5F;
+    }
+
+    /** Everything the game needs to draw a block that isn't part of the world. pos = where it gets its light and its colors from. */
+    static MovingBlockRenderState blockAt(Level world, BlockPos pos, BlockState look) {
+        MovingBlockRenderState block = new MovingBlockRenderState();
+        block.randomSeedPos = pos;
+        block.blockPos = pos;
+        block.blockState = look;
+        if (world instanceof ClientLevel level) {
+            block.biome = level.getBiome(pos);
+            block.cardinalLighting = level.cardinalLighting();
+            block.lightEngine = level.getLightEngine();
+        }
+        return block;
     }
 
     @Override

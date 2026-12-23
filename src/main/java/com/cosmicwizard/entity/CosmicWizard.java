@@ -67,17 +67,19 @@ import java.util.UUID;
  *    to break it. Then he is stunned for one second and takes double damage: that is your chance.
  *  - Fireballs: several in a row. Sometimes an ice prison first: a ring of snow follows you and then stops. Still
  *    inside when it freezes? You are stuck in ice and a fireball comes.
- *  - Lunge: rams you with his shield, up to two times in a row. Sometimes he throws blocks after you (combo).
- *  - Telekinesis: lifts you up and slams you into walls, the ground and the ceiling. He lowers his shield for it!
- *  - Block slam: pieces of the ground (up to 3x3x3) rise around you and slam into the ring on the ground.
+ *  - Lunge: rams you with his shield, up to two times in a row.
  *  - Lightning: golden rings on the ground show where the bolts strike.
  *  - Staff burst: only if you stand right next to him for a while.
  *
- * AT 0 HEALTH he falls over like he is dead... then he gets up, takes the cosmic staff in both hands, bends it for two
- * seconds until it snaps, cosmic dust swirls around him, he rises, his armor bursts and he turns into:
+ * AT 0 HEALTH he falls over like he is dead... then he lifts himself up, but only to his knees, takes the cosmic staff
+ * in both hands and bends it for two seconds until it snaps. Cosmic dust lifts him from the ground, his armor bursts
+ * and he turns into:
  *
  * PHASE 2, "The Cosmic Wizard" (flies very fast; has the shield too, but lowers it when he uses his hands)
- *  - everything above, but faster, plus
+ *  - everything above, but faster, plus what only cosmic power can do:
+ *  - Telekinesis: lifts you up and slams you into walls, the ground and the ceiling.
+ *  - Block slam: pieces of the ground (up to 3x3x3) rise around you and slam into the ring on the ground.
+ *  - Block throw: after a lunge he throws pieces of the ground at you.
  *  - Portal punch: a blue star portal opens right behind you. You land far away in this dimension, in the Nether or in
  *    the End, the portal closes, and he comes after you through a star of his own. Block it with a shield!
  *  - Hand combo: hits you with glowing hands, and after every hit there is a chance for another one.
@@ -85,6 +87,7 @@ import java.util.UUID;
  *  - Star barrage, and the portal step through a pair of linked star portals.
  *
  * WITH 5 HEARTS LEFT he pulls everybody into his mansion. When he dies there, his energy wakes up the statues: {@link Finale}.
+ * And when all statues are dead he comes back once more: {@link SoulWizard} is built on top of this class.
  *
  * All numbers are in {@link Config}. How he looks: client/WizardModel, client/WizardRenderer.
  */
@@ -111,7 +114,7 @@ public class CosmicWizard extends Monster {
     public static final int POSE_SLAM = 13;        // telekinesis: into the wall
     public static final int POSE_DASH = 14;        // flies very fast
     public static final int POSE_THROW = 15;       // throws blocks (or your sword)
-    public static final int POSE_KNEELING = 16;    // transformation: gets up
+    public static final int POSE_KNEELING = 16;    // transformation: lifts himself up to his knees
     public static final int POSE_STAFF_HOLD = 17;  // transformation: the staff in both hands
     public static final int POSE_STAFF_SNAP = 18;  // transformation: one half in each hand
     public static final int POSE_FISTS_READY = 19; // hand combo
@@ -124,16 +127,22 @@ public class CosmicWizard extends Monster {
     // only the Wizard statues use these
     public static final int POSE_STATUE = 26;
     public static final int POSE_HOP = 27;
+    // only the Cosmic Soul Wizard uses these
+    public static final int POSE_LIFT_LOW = 28;    // reaches down into the ground...
+    public static final int POSE_LIFT_HIGH = 29;   // ...and pulls something out of it
 
     // the transformation: what happens at which tick
     public static final int CHANGE_FALLEN = 16;
-    public static final int CHANGE_GETS_UP = 60;
-    public static final int CHANGE_STANDS = 94;
+    public static final int CHANGE_SITS_UP = 60;
+    public static final int CHANGE_KNEELS = 94;                     // he is on his knees and stays there
     public static final int CHANGE_BENDS = 112;                     // starts to bend the staff...
     public static final int CHANGE_STAFF_BREAKS = CHANGE_BENDS + 40; // ...and after 2 seconds it snaps
     public static final int CHANGE_RISE = CHANGE_STAFF_BREAKS + 16;
     public static final int CHANGE_ARMOR_BREAKS = CHANGE_RISE + 48;
     public static final int CHANGE_END = CHANGE_ARMOR_BREAKS + 44;
+
+    /** So far his body goes down when he is on his knees (in blocks, the model uses this too). */
+    public static final double KNEEL_DEPTH = 0.5;
 
     public static final int DEATH_TICKS = 60;
     /** Middle of the shield: how high above his feet, and how far in front of him. The disc is 3 blocks wide. */
@@ -156,24 +165,25 @@ public class CosmicWizard extends Monster {
 
     // ------------------------------------------------------------------ server: the fight
 
-    private enum Attack { NONE, ICE, FIRE, LIGHTNING, BURST, BLOCKS, STAGGER, PUNCH, CHASE, GRAB, LUNGE, THROW, STEP, STARS, FISTS, STEAL, HOMECOMING }
+    enum Attack { NONE, ICE, FIRE, LIGHTNING, BURST, BLOCKS, STAGGER, PUNCH, CHASE, GRAB, LUNGE, THROW, STEP, STARS, FISTS, STEAL, HOMECOMING,
+        WAVE, BUILD } // the last two: only the Cosmic Soul Wizard
 
     /** A lightning strike that is about to happen. */
     private record Strike(Vec3 pos, int atTick) {}
 
-    private final ServerBossEvent bossBar;
-    private boolean fighting;
-    private boolean lastStand;       // he had 5 hearts left and has carried the fight into his mansion
+    final ServerBossEvent bossBar;
+    boolean fighting;
+    boolean lastStand;               // he had 5 hearts left and has carried the fight into his mansion
     private boolean finale;          // he is dying and his energy will wake up the statues
-    private Vec3 home;               // the middle of the current fight
-    private Vec3 origin;             // where he lives: his mansion...
+    Vec3 home;                       // the middle of the current fight
+    Vec3 origin;                     // where he lives: his mansion...
     private String originDimension = ""; // ...and its dimension
     private long lonelySince = -1L;  // game time since when nobody has been fighting him, -1 = somebody is
 
-    private Attack attack = Attack.NONE;
+    Attack attack = Attack.NONE;
     private Attack lastAttack = Attack.NONE;
-    private int attackTicks;
-    private int attackPause = 40;
+    int attackTicks;
+    int attackPause = 40;
 
     private float shieldDamage;      // how much the shield has taken so far
     private int shieldRest;          // ticks until it starts to repair itself
@@ -237,7 +247,7 @@ public class CosmicWizard extends Monster {
         super(type, level);
         this.bossBar = new ServerBossEvent(Mth.createInsecureUUID(this.random),
                 Component.translatable("entity.cosmicwizard.cosmic_wizard"),
-                BossEvent.BossBarColor.YELLOW, BossEvent.BossBarOverlay.NOTCHED_10);
+                BossEvent.BossBarColor.YELLOW, this.isSoul() ? BossEvent.BossBarOverlay.NOTCHED_20 : BossEvent.BossBarOverlay.NOTCHED_10);
         this.setPersistenceRequired();
         this.xpReward = 500;
         this.setBase(Attributes.MAX_HEALTH, Config.PHASE1_HEALTH.get());
@@ -273,13 +283,50 @@ public class CosmicWizard extends Monster {
         builder.define(DATA_FOCUS, -1);
     }
 
+    // ================================================================== what the Cosmic Soul Wizard does in another way
+
+    /** True only for {@link SoulWizard}. */
+    boolean isSoul() { return false; }
+
+    /** How a new fight begins. */
+    int firstPhase() { return PHASE_ONE; }
+
+    double healthInPhaseTwo() { return Config.PHASE2_HEALTH.get(); }
+
+    BossEvent.BossBarColor barColorInPhaseTwo() { return Config.PHASE2_BAR_COLOR.get(); }
+
+    /** Runs first in every tick. True = he is busy with something that nobody can interrupt. */
+    boolean tickFirst(ServerLevel level) { return false; }
+
+    /** Something that can't wait for the lottery. True = he has started it. */
+    boolean beginUrgent(ServerLevel level) { return false; }
+
+    /** His own attacks. */
+    void addTickets(Lottery lottery, ServerLevel level, LivingEntity target) {}
+
+    boolean tickOwnAttack(ServerLevel level, LivingEntity target) { return false; }
+
+    /** How long he waits until the next attack. */
+    int pauseAfter(int pause) { return this.isLowHealth() ? pause * 2 / 3 : pause; }
+
+    /** Nobody can hurt him right now. */
+    boolean isUntouchable() { return this.getPhase() == PHASE_CHANGING || this.attack == Attack.HOMECOMING; }
+
+    /** Somebody has just hurt him. */
+    void afterHit(ServerLevel level) {
+        if (this.mayStandUpAgain() && this.getHealth() <= Config.LAST_STAND_HEALTH.get()) this.startLastStand(level);
+    }
+
+    /** He is about to leave this place through a star. */
+    void packUp(ServerLevel here) {}
+
     // ================================================================== who is who
 
     /** The Wizard, everything he conjures, and his statues: they never hurt each other. */
     public static boolean isCosmic(Entity e) {
         return e instanceof CosmicWizard || e instanceof StatueMob || e instanceof StarPortal || e instanceof IcePrison
                 || e instanceof CosmicFireball || e instanceof StarBolt || e instanceof CosmicBlock
-                || e instanceof FlyingWeapon || e instanceof CosmicEnergy || e instanceof Shockwave;
+                || e instanceof FlyingWeapon || e instanceof CosmicEnergy || e instanceof CosmicDust || e instanceof Shockwave;
     }
 
     /** Something his attacks can hit: survival players and other mobs. */
@@ -300,20 +347,20 @@ public class CosmicWizard extends Monster {
 
     public float getShieldPower() { return this.entityData.get(DATA_SHIELD_POWER); }
 
-    private boolean flies() { return this.getPhase() == PHASE_TWO; }
+    boolean flies() { return this.getPhase() == PHASE_TWO; }
 
     /** Bosses like the Wither can't be pulled through portals or lifted up. */
-    private static boolean canBeMoved(LivingEntity e) { return e.canUsePortal(true); }
+    static boolean canBeMoved(LivingEntity e) { return e.canUsePortal(true); }
 
-    private void setWizardPose(int pose) {
+    void setWizardPose(int pose) {
         if (this.getWizardPose() != pose) this.entityData.set(DATA_WIZARD_POSE, pose);
     }
 
-    private int restPose() {
+    int restPose() {
         return this.flies() ? POSE_FLOAT : POSE_IDLE;
     }
 
-    private void setFocus(Entity e) {
+    void setFocus(Entity e) {
         int id = e == null ? -1 : e.getId();
         if (this.entityData.get(DATA_FOCUS) != id) this.entityData.set(DATA_FOCUS, id);
     }
@@ -332,6 +379,7 @@ public class CosmicWizard extends Monster {
         super.customServerAiStep(level);
         if (this.home == null) this.home = this.position();
         if (this.attack != Attack.STEAL && !this.getMainHandItem().isEmpty()) this.giveBack(level); // whatever got in the way
+        if (this.tickFirst(level)) return;
         int phase = this.getPhase();
         if (phase == PHASE_CHANGING) {
             this.tickChange(level);
@@ -389,7 +437,7 @@ public class CosmicWizard extends Monster {
         if (nearest != null && best <= range * range && this.hasLineOfSight(nearest)) this.startFight(level, nearest);
     }
 
-    private void startFight(ServerLevel level, LivingEntity enemy) {
+    void startFight(ServerLevel level, LivingEntity enemy) {
         this.fighting = true;
         this.lonelySince = -1L;
         this.attackPause = 40;
@@ -448,7 +496,7 @@ public class CosmicWizard extends Monster {
         if (reset > 0 && alone >= reset) this.resetFight(level);
     }
 
-    private void resetFight(ServerLevel level) {
+    void resetFight(ServerLevel level) {
         this.giveBack(level);
         this.fighting = false;
         this.lastStand = false;
@@ -463,30 +511,36 @@ public class CosmicWizard extends Monster {
         this.shieldDamage = 0.0F;
         this.setFocus(null);
         this.setTarget(null);
-        this.entityData.set(DATA_PHASE, PHASE_ONE);
-        this.setWizardPose(POSE_IDLE);
-        this.setNoGravity(false);
-        this.applyStats();
+        this.setPhase(this.firstPhase());
         this.setHealth(this.getMaxHealth());
-        this.wearArmor();
-        this.styleBossBar();
         this.bossBar.removeAllPlayers();
+    }
+
+    /** Everything that depends on the phase: his health, his armor, how he moves and the name in the boss bar. */
+    void setPhase(int phase) {
+        this.entityData.set(DATA_PHASE, phase);
+        this.setNoGravity(phase == PHASE_TWO);
+        this.setWizardPose(this.restPose());
+        this.applyStats();
+        if (phase == PHASE_ONE) this.wearArmor();
+        else this.takeOffArmor();
+        this.styleBossBar();
     }
 
     // ------------------------------------------------------------------ his mansion
 
-    private void setOrigin(ServerLevel level, Vec3 pos) {
+    void setOrigin(ServerLevel level, Vec3 pos) {
         this.origin = pos;
         this.originDimension = level.dimension().identifier().toString();
     }
 
-    private ServerLevel originLevel(ServerLevel here) {
+    ServerLevel originLevel(ServerLevel here) {
         ServerLevel level = this.originDimension.isEmpty() ? null : PortalTravel.dimension(here.getServer(), this.originDimension);
         return level == null ? here : level;
     }
 
     /** True if portals have carried the fight away from his mansion. */
-    private boolean isAwayFromHome(ServerLevel here) {
+    boolean isAwayFromHome(ServerLevel here) {
         if (this.origin == null) return false;
         double far = Config.LEASH_DISTANCE.get() + 16.0;
         return this.originLevel(here) != here || this.position().distanceToSqr(this.origin) > far * far;
@@ -508,6 +562,7 @@ public class CosmicWizard extends Monster {
     /** Teleports him back to his mansion. A trip to another dimension makes a new entity: go on with the one that comes back. */
     private CosmicWizard jumpHome(ServerLevel here) {
         ServerLevel there = this.originLevel(here);
+        this.packUp(here);
         this.sound(ModSounds.PORTAL_TRAVEL, 1.4F, 0.8F);
         PortalTravel.loadChunk(there, this.origin.x, this.origin.z);
         Entity moved = this.teleport(new TeleportTransition(there, this.origin.add(0.0, 1.0, 0.0), Vec3.ZERO, this.getYRot(), 0.0F, TeleportTransition.PLACE_PORTAL_TICKET));
@@ -522,7 +577,7 @@ public class CosmicWizard extends Monster {
             return super.hurtServer(level, source, amount); // /kill and the void
         }
         Entity attacker = source.getEntity();
-        if (attacker == null || isCosmic(attacker) || this.getPhase() == PHASE_CHANGING || this.attack == Attack.HOMECOMING) {
+        if (attacker == null || isCosmic(attacker) || this.isUntouchable()) {
             return false; // fire, cactus, falling... do nothing to him, and nobody can touch him while he transforms
         }
         if (!this.fighting && attacker instanceof LivingEntity enemy) this.startFight(level, enemy);
@@ -543,7 +598,7 @@ public class CosmicWizard extends Monster {
                 else this.stopStealing(level);
             }
         }
-        if (this.mayStandUpAgain() && this.getHealth() <= Config.LAST_STAND_HEALTH.get()) this.startLastStand(level);
+        this.afterHit(level);
         return true;
     }
 
@@ -555,7 +610,7 @@ public class CosmicWizard extends Monster {
     /** Attacks that need his hands: he has to lower the shield. That's when you can hit him! */
     private boolean needsHands(Attack attack) {
         return switch (attack) {
-            case GRAB, FISTS, STEAL, PUNCH, CHASE, HOMECOMING -> true;
+            case GRAB, FISTS, STEAL, PUNCH, CHASE, HOMECOMING, WAVE, BUILD -> true;
             case LUNGE, THROW -> this.flies(); // in phase 1 he rams you with the shield
             default -> false;
         };
@@ -656,12 +711,11 @@ public class CosmicWizard extends Monster {
         }
         boolean sees = this.hasLineOfSight(target);
         double distance = this.distanceTo(target);
+        // a normal wizard has no cosmic power: he can't lift you up, rip out blocks or take your weapon
         Lottery lottery = new Lottery();
         lottery.add(Attack.FIRE, 7, sees);
         lottery.add(Attack.LUNGE, 6, sees && distance < 15.0 && this.onGround());
-        lottery.add(Attack.GRAB, 5, sees && this.grabPause <= 0 && distance < 14.0 && canBeMoved(target));
-        lottery.add(Attack.BLOCKS, 3, sees);
-        lottery.add(Attack.LIGHTNING, 2, sees || distance < 24.0);
+        lottery.add(Attack.LIGHTNING, 4, sees || distance < 24.0);
         this.begin(lottery.draw());
     }
 
@@ -673,6 +727,7 @@ public class CosmicWizard extends Monster {
         this.flyAround(level, target);
         boolean sees = this.hasLineOfSight(target);
         this.unseenTicks = sees ? 0 : this.unseenTicks + 1;
+        if (this.beginUrgent(level)) return;
         if (this.attackPause > 0) {
             this.attackPause--;
             return;
@@ -694,6 +749,7 @@ public class CosmicWizard extends Monster {
         lottery.add(Attack.STARS, 3, true);
         lottery.add(Attack.LIGHTNING, 2, true);
         lottery.add(Attack.STEP, 1, true);
+        this.addTickets(lottery, level, target);
         this.begin(lottery.draw());
     }
 
@@ -715,7 +771,7 @@ public class CosmicWizard extends Monster {
             case STEP -> this.tickStep(level, target);
             case STARS -> this.tickStars(level, target);
             default -> {
-                return false;
+                return this.tickOwnAttack(level, target);
             }
         }
         return true;
@@ -725,7 +781,7 @@ public class CosmicWizard extends Monster {
      * Picks the next attack: every attack that is possible right now gets some tickets, more tickets = more often.
      * He never does the same thing twice in a row, except for his favorites (fireballs and the lunge).
      */
-    private final class Lottery {
+    final class Lottery {
         private final List<Attack> tickets = new ArrayList<>();
 
         void add(Attack next, int count, boolean possible) {
@@ -743,7 +799,7 @@ public class CosmicWizard extends Monster {
     }
 
     /** The first moment of an attack: his pose and a sound to warn you. */
-    private void begin(Attack next) {
+    void begin(Attack next) {
         switch (next) {
             case FIRE -> {
                 if (this.random.nextDouble() < Config.ONLY_FIRE_CHANCE.get()) {
@@ -757,7 +813,7 @@ public class CosmicWizard extends Monster {
             }
             case LIGHTNING -> this.startLightning();
             case BLOCKS -> {
-                this.start(next, this.flies() ? POSE_STARS : POSE_SKY);
+                this.start(next, POSE_STARS);
                 this.sound(ModSounds.BLOCK_RISE, 2.0F, 0.8F);
             }
             case PUNCH -> {
@@ -791,14 +847,14 @@ public class CosmicWizard extends Monster {
         }
     }
 
-    private void start(Attack next, int pose) {
+    void start(Attack next, int pose) {
         this.attack = next;
         this.attackTicks = 0;
         this.setWizardPose(pose);
         if (this.isShieldUp() && this.needsHands(next)) this.entityData.set(DATA_SHIELD, false);
     }
 
-    private void finish(int pause) {
+    void finish(int pause) {
         this.lastAttack = switch (this.attack) {
             case THROW -> Attack.LUNGE; // both belong to the combo
             case ICE -> Attack.FIRE;
@@ -808,7 +864,7 @@ public class CosmicWizard extends Monster {
         this.attackTicks = 0;
         this.held = null;
         this.dropBlocks();
-        this.attackPause = this.isLowHealth() ? pause * 2 / 3 : pause;
+        this.attackPause = this.pauseAfter(pause);
         this.setWizardPose(this.restPose());
     }
 
@@ -823,7 +879,7 @@ public class CosmicWizard extends Monster {
         if (this.attackTicks >= Math.min(40, Config.ticks(Config.SHIELD_COOLDOWN))) this.finish(12);
     }
 
-    private boolean isLowHealth() {
+    boolean isLowHealth() {
         return this.getHealth() < this.getMaxHealth() * 0.5F;
     }
 
@@ -873,7 +929,7 @@ public class CosmicWizard extends Monster {
         if (fast) this.trail(level, Magic.GOLD);
     }
 
-    private void flyTo(Vec3 want, double maxSpeed) {
+    void flyTo(Vec3 want, double maxSpeed) {
         Vec3 way = want.subtract(this.position());
         double distance = way.length();
         Vec3 speed = distance < 0.05 ? Vec3.ZERO : way.scale(Math.min(maxSpeed, distance * 0.22) / distance);
@@ -887,13 +943,13 @@ public class CosmicWizard extends Monster {
         if (this.tickCount % 2 == 0) level.sendParticles(ParticleTypes.END_ROD, c.x, c.y, c.z, 1, 0.2, 0.4, 0.2, 0.01);
     }
 
-    private void standStill() {
+    void standStill() {
         this.getNavigation().stop();
         Vec3 v = this.getDeltaMovement();
         this.setDeltaMovement(0.0, this.flies() ? v.y * 0.6 : v.y, 0.0);
     }
 
-    private void face(LivingEntity target) {
+    void face(LivingEntity target) {
         this.lookAt(target, 40.0F, 40.0F);
         this.yBodyRot = this.getYRot();
         this.yHeadRot = this.getYRot();
@@ -1064,7 +1120,7 @@ public class CosmicWizard extends Monster {
         if (this.attackTicks >= warning + 8) this.finish(22);
     }
 
-    private void dropBlocks() {
+    void dropBlocks() {
         for (CosmicBlock block : this.blocks) block.drop(); // only the ones that still float
         this.blocks.clear();
     }
@@ -1132,7 +1188,7 @@ public class CosmicWizard extends Monster {
         if (this.lungesLeft > 0 && canHit(target)) { // and again
             this.shortWindup = true;
             this.startLunge();
-        } else if (this.random.nextDouble() < Config.COMBO_CHANCE.get()) {
+        } else if (flies && this.random.nextDouble() < Config.COMBO_CHANCE.get()) {
             this.start(Attack.THROW, POSE_THROW); // or blocks right after it
         } else {
             this.finish(14);
@@ -1156,8 +1212,7 @@ public class CosmicWizard extends Monster {
     private void tickThrow(ServerLevel level, LivingEntity target) {
         this.attackTicks++;
         this.face(target);
-        if (this.flies()) this.setDeltaMovement(this.getDeltaMovement().scale(0.6));
-        else this.standStill();
+        this.setDeltaMovement(this.getDeltaMovement().scale(0.6));
         int count = Config.THROWN_BLOCKS.get();
         int number = this.attackTicks / 7; // one every 7 ticks
         if (this.attackTicks % 7 != 0) return;
@@ -1273,7 +1328,7 @@ public class CosmicWizard extends Monster {
             return;
         }
         this.slamsDone++;
-        boolean last = this.slamsDone >= Math.max(1, Config.GRAB_SLAMS.get() - (this.flies() ? 0 : 1));
+        boolean last = this.slamsDone >= Config.GRAB_SLAMS.get();
         Magic.hitAgain(level, victim, ModDamage.source(level, ModDamage.WALL_SLAM, this, this), (last ? Config.GRAB_LAST_DAMAGE : Config.GRAB_DAMAGE).get());
         Magic.drag(victim, this.wallDirection.scale(-0.25).add(0.0, 0.1, 0.0));
 
@@ -1291,18 +1346,14 @@ public class CosmicWizard extends Monster {
             this.holdSpot = Magic.floorUnder(level, new Vec3(middle.x, victim.getY(), middle.z), 16).add(0.0, 2.9, 0.0);
             return;
         }
-        this.grabPause = this.grabCooldown();
+        this.grabPause = Config.ticks(Config.GRAB_COOLDOWN);
         this.finish(26);
-    }
-
-    private int grabCooldown() {
-        return Config.ticks(Config.GRAB_COOLDOWN) * (this.flies() ? 1 : 2);
     }
 
     /** The beam breaks or he lets go: nothing happens to you. */
     private void letGo() {
         this.sound(ModSounds.GRAB_BREAK, 1.6F, 1.0F);
-        this.grabPause = this.grabCooldown() / 2;
+        this.grabPause = Config.ticks(Config.GRAB_COOLDOWN) / 2;
         this.finish(24);
     }
 
@@ -1321,7 +1372,7 @@ public class CosmicWizard extends Monster {
                 this.startLastStand(level);
                 return;
             }
-            if (this.flies() && Config.FINALE_ENABLED.get()) this.finale = true;
+            if (this.flies() && !this.isSoul() && Config.FINALE_ENABLED.get()) this.finale = true;
         }
         this.strikes.clear();
         this.dropBlocks();
@@ -1330,7 +1381,7 @@ public class CosmicWizard extends Monster {
         this.bossBar.removeAllPlayers();
         if (this.level() instanceof ServerLevel level) this.giveBack(level);
         this.keepLootOutOfTheVoid(source);
-        for (EquipmentSlot slot : EquipmentSlot.values()) this.setItemSlot(slot, ItemStack.EMPTY); // his armor never drops
+        this.takeOffArmor(); // it never drops
         super.die(source);
     }
 
@@ -1374,20 +1425,20 @@ public class CosmicWizard extends Monster {
         this.entityData.set(DATA_CHANGE, t);
         this.standStill();
         if (this.tickCount % 10 == 0) this.refreshBossBarPlayers(level);
-        Vec3 hands = this.position().add(Magic.flat(this.getForward()).scale(0.85)).add(0.0, 1.55, 0.0);
+        Vec3 hands = this.position().add(Magic.flat(this.getForward()).scale(0.85)).add(0.0, 1.55 - KNEEL_DEPTH, 0.0); // he is on his knees
 
         // 1. he falls over. The boss bar disappears: is it over?
         if (t == 30) this.bossBar.setVisible(false);
-        if (t > CHANGE_FALLEN && t < CHANGE_GETS_UP && t % 6 == 0) {
+        if (t > CHANGE_FALLEN && t < CHANGE_SITS_UP && t % 6 == 0) {
             level.sendParticles(ParticleTypes.SMOKE, getX(), getY() + 0.3, getZ(), 3, 0.5, 0.1, 0.5, 0.01);
         }
-        // 2. no: slowly he gets up again
-        if (t == CHANGE_GETS_UP) {
+        // 2. no: slowly he lifts himself up, but only to his knees. He is too weak to stand
+        if (t == CHANGE_SITS_UP) {
             this.setWizardPose(POSE_KNEELING);
             this.sound(ModSounds.GET_UP, 1.8F, 0.6F);
         }
-        // 3. he takes the cosmic staff in both hands...
-        if (t == CHANGE_STANDS) this.setWizardPose(POSE_STAFF_HOLD);
+        // 3. on his knees he takes the cosmic staff in both hands...
+        if (t == CHANGE_KNEELS) this.setWizardPose(POSE_STAFF_HOLD);
         // ...and bends it, slowly, for two seconds. It creaks louder and louder, golden light comes out of the cracks
         if (t >= CHANGE_BENDS && t < CHANGE_STAFF_BREAKS) {
             int bend = t - CHANGE_BENDS;
@@ -1404,12 +1455,11 @@ public class CosmicWizard extends Monster {
             level.sendParticles(ParticleTypes.END_ROD, hands.x, hands.y, hands.z, 50, 0.1, 0.1, 0.1, 0.18);
             level.sendParticles(Magic.dust(Magic.GOLD, 2.0F), hands.x, hands.y, hands.z, 40, 0.5, 0.5, 0.5, 0.0);
         }
-        // 5. cosmic dust swirls around him and lifts him up
+        // 5. cosmic dust swirls around him and lifts him up from his knees into the air
         if (t == CHANGE_RISE) {
             this.setNoGravity(true);
             this.setWizardPose(POSE_RISING);
             this.sound(ModSounds.RISE, 2.0F, 0.8F);
-            this.styleBossBar();
             this.bossBar.setName(Component.translatable("entity.cosmicwizard.cosmic_wizard.phase2"));
             this.bossBar.setColor(Config.PHASE2_BAR_COLOR.get());
             this.bossBar.setVisible(true);
@@ -1424,7 +1474,7 @@ public class CosmicWizard extends Monster {
         }
         // 6. the diamond armor bursts
         if (t == CHANGE_ARMOR_BREAKS) {
-            for (EquipmentSlot slot : EquipmentSlot.values()) this.setItemSlot(slot, ItemStack.EMPTY);
+            this.takeOffArmor();
             this.sound(ModSounds.STAFF_BREAK, 2.0F, 0.6F);
             level.sendParticles(new ItemParticleOption(ParticleTypes.ITEM, Items.DIAMOND), getX(), getY() + 1.2, getZ(), 70, 0.35, 0.6, 0.35, 0.25);
         }
@@ -1433,9 +1483,7 @@ public class CosmicWizard extends Monster {
     }
 
     private void becomeCosmic(ServerLevel level) {
-        this.entityData.set(DATA_PHASE, PHASE_TWO);
-        this.setWizardPose(POSE_FLOAT);
-        this.applyStats();
+        this.setPhase(PHASE_TWO);
         this.setHealth(this.getMaxHealth());
         this.attackPause = 40;
         this.punchPause = 140;
@@ -1444,7 +1492,11 @@ public class CosmicWizard extends Monster {
         this.lastAttack = Attack.NONE;
         this.sound(ModSounds.TRANSFORM, 3.0F, 1.0F);
         this.burst(level);
-        // a harmless shock wave: everybody close is pushed back
+        this.pushEverybodyBack(level);
+    }
+
+    /** A harmless shock wave. */
+    void pushEverybodyBack(ServerLevel level) {
         for (LivingEntity e : Magic.near(level, this.position(), 7.0, 5.0)) {
             Vec3 away = Magic.flat(e.position().subtract(this.position()));
             e.push(away.x * 1.2, 0.4, away.z * 1.2);
@@ -1453,7 +1505,7 @@ public class CosmicWizard extends Monster {
     }
 
     /** A big golden explosion that hurts nobody. */
-    private void burst(ServerLevel level) {
+    void burst(ServerLevel level) {
         Vec3 c = this.position().add(0.0, 1.2, 0.0);
         level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, c.x, c.y, c.z, 1, 0.0, 0.0, 0.0, 0.0);
         level.sendParticles(ParticleTypes.END_ROD, c.x, c.y, c.z, 140, 0.4, 0.6, 0.4, 0.35);
@@ -1463,7 +1515,7 @@ public class CosmicWizard extends Monster {
     }
 
     /** Golden dust that spirals around him. */
-    private void cosmicSwirl(ServerLevel level, int t, double radius, double height, int arms) {
+    void cosmicSwirl(ServerLevel level, int t, double radius, double height, int arms) {
         for (int i = 0; i < arms; i++) {
             double angle = t * 0.28 + i * (Math.PI * 2.0 / arms);
             double y = this.getY() + ((t * 0.05 + i * 0.37) % 1.0) * height;
@@ -1532,7 +1584,10 @@ public class CosmicWizard extends Monster {
         Vec3 behind = target.position().add(push.scale(1.9));
         StarPortal portal = StarPortal.open(level, behind, Magic.yRotOf(push.scale(-1.0)), 1.0F, to.level(), to.pos(), this.random.nextFloat() * 360.0F, 120);
         portal.pullIn(target);
+        int seconds = Config.HOME_PORTAL_SECONDS.get();
+        portal.withWayBack(seconds == 0 ? -1 : seconds * 20);
         if (Config.FOLLOW_PLAYER.get() && target instanceof ServerPlayer) {
+            portal.onlyIfHeForgets(160);
             this.chasePortal = portal;
             this.chased = target.getUUID();
             this.chaseTicks = 0;
@@ -1540,9 +1595,7 @@ public class CosmicWizard extends Monster {
             PortalTravel.keepLoaded(level, this.position(), 3); // you are about to leave, but he still has to act here
             this.start(Attack.CHASE, POSE_FLOAT);
         } else {
-            int seconds = Config.HOME_PORTAL_SECONDS.get();
-            portal.withWayBack(seconds == 0 ? -1 : seconds * 20); // he stays here, so you need a way back
-            this.finish(30);
+            this.finish(30); // he stays here, so the way back is open at once
         }
     }
 
@@ -1599,6 +1652,7 @@ public class CosmicWizard extends Monster {
         this.sound(ModSounds.PORTAL_TRAVEL, 1.4F, 0.8F);
         Vec3 out = this.exitSpot;
         this.stopChase();
+        this.packUp(level);
         Entity moved = this.teleport(new TeleportTransition(there, out, Vec3.ZERO, Magic.yRotOf(prey.position().subtract(out)), 0.0F, TeleportTransition.PLACE_PORTAL_TICKET));
         if (moved instanceof CosmicWizard me) me.arriveAt(there, prey, Magic.floorUnder(there, prey.position())); // a trip to another dimension makes a new entity
     }
@@ -1630,6 +1684,7 @@ public class CosmicWizard extends Monster {
         this.swoopTicks = 20;
         this.sound(ModSounds.PORTAL_TRAVEL, 1.8F, 0.8F);
         this.sound(ModSounds.FIGHT_START, 1.6F, 0.8F);
+        StarPortal.heIsHere(level, middle);
         PortalTravel.keepLoaded(level, this.position(), 3);
         this.refreshBossBarPlayers(level);
     }
@@ -1822,7 +1877,7 @@ public class CosmicWizard extends Monster {
     }
 
     /** Whatever happens to him: your weapon goes back into your inventory, or it lies where you were. It is never lost. */
-    private void giveBack(ServerLevel level) {
+    void giveBack(ServerLevel level) {
         ItemStack weapon = this.getMainHandItem().copy();
         if (weapon.isEmpty()) return;
         this.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
@@ -1900,13 +1955,17 @@ public class CosmicWizard extends Monster {
 
     // ================================================================== 5 hearts left: back to his mansion
 
-    private boolean mayStandUpAgain() {
+    boolean mayStandUpAgain() {
         return this.flies() && !this.lastStand && Config.LAST_STAND_HEALTH.get() > 0.0;
     }
 
-    private void startLastStand(ServerLevel level) {
-        this.lastStand = true;
+    void startLastStand(ServerLevel level) {
         this.setHealth((float) Math.min(this.getMaxHealth(), Config.LAST_STAND_HEALTH.get()));
+        this.callEverybodyHome(level);
+    }
+
+    /** Whatever he was doing: it is over. */
+    void dropEverything(ServerLevel level) {
         this.giveBack(level);
         this.held = null;
         this.strikes.clear();
@@ -1914,6 +1973,12 @@ public class CosmicWizard extends Monster {
         this.shieldDownTicks = 0;
         this.shieldDamage = 0.0F;
         this.removeAllEffects();
+    }
+
+    /** The fight goes on in his mansion, and it will end there. */
+    void callEverybodyHome(ServerLevel level) {
+        this.lastStand = true;
+        this.dropEverything(level);
         if (this.origin == null) this.setOrigin(level, this.position());
         this.start(Attack.HOMECOMING, POSE_LAST_STAND);
         this.sound(ModSounds.LAST_STAND, 3.0F, 0.7F);
@@ -1949,7 +2014,7 @@ public class CosmicWizard extends Monster {
     }
 
     /** Close to the place where the fight has started. */
-    private boolean isInMansion(Entity e) {
+    boolean isInMansion(Entity e) {
         return Magic.flatDistance(e.position(), this.origin) < 15.0 && Math.abs(e.getY() - this.origin.y) < 6.0;
     }
 
@@ -1986,15 +2051,15 @@ public class CosmicWizard extends Monster {
 
     // ================================================================== small helpers
 
-    private void setBase(Holder<Attribute> attribute, double value) {
+    void setBase(Holder<Attribute> attribute, double value) {
         AttributeInstance instance = this.getAttribute(attribute);
         if (instance != null) instance.setBaseValue(value);
     }
 
     /** Phase 1: the diamond armor protects him. Phase 2: his cosmic body has some armor of its own. */
-    private void applyStats() {
+    void applyStats() {
         boolean two = this.flies();
-        this.setBase(Attributes.MAX_HEALTH, two ? Config.PHASE2_HEALTH.get() : Config.PHASE1_HEALTH.get());
+        this.setBase(Attributes.MAX_HEALTH, two ? this.healthInPhaseTwo() : Config.PHASE1_HEALTH.get());
         this.setBase(Attributes.ARMOR, two ? 10.0 : 0.0);
         this.setBase(Attributes.ARMOR_TOUGHNESS, two ? 4.0 : 0.0);
     }
@@ -2004,6 +2069,13 @@ public class CosmicWizard extends Monster {
         this.wear(EquipmentSlot.CHEST, Items.DIAMOND_CHESTPLATE);
         this.wear(EquipmentSlot.LEGS, Items.DIAMOND_LEGGINGS);
         this.wear(EquipmentSlot.FEET, Items.DIAMOND_BOOTS);
+    }
+
+    /** A stolen weapon stays in his hand: it goes back to its owner in another way. */
+    void takeOffArmor() {
+        for (EquipmentSlot slot : EquipmentSlot.values()) {
+            if (slot != EquipmentSlot.MAINHAND) this.setItemSlot(slot, ItemStack.EMPTY);
+        }
     }
 
     private void wear(EquipmentSlot slot, Item item) {
@@ -2017,12 +2089,12 @@ public class CosmicWizard extends Monster {
     }
 
     /** Where the telekinetic beam starts. */
-    private Vec3 leftHand() {
+    Vec3 leftHand() {
         return this.position().add(Magic.flat(this.getForward()).scale(0.9)).add(this.sideways(0.35)).add(0.0, 1.6, 0.0);
     }
 
     /** A flat vector to his left (positive) or right (negative). */
-    private Vec3 sideways(double amount) {
+    Vec3 sideways(double amount) {
         float angle = this.getYRot() * Mth.DEG_TO_RAD;
         return new Vec3(Mth.cos(angle) * amount, 0.0, Mth.sin(angle) * amount);
     }
@@ -2034,23 +2106,23 @@ public class CosmicWizard extends Monster {
         victim.hurtMarked = true;
     }
 
-    private void sound(net.minecraftforge.registries.RegistryObject<SoundEvent> sound, float volume, float pitch) {
+    void sound(net.minecraftforge.registries.RegistryObject<SoundEvent> sound, float volume, float pitch) {
         ModSounds.play(this.level(), this.position().add(0.0, 1.0, 0.0), sound, volume, pitch);
     }
 
-    private void playAt(ServerLevel level, Vec3 pos, net.minecraftforge.registries.RegistryObject<SoundEvent> sound, float volume, float pitch) {
+    void playAt(ServerLevel level, Vec3 pos, net.minecraftforge.registries.RegistryObject<SoundEvent> sound, float volume, float pitch) {
         ModSounds.play(level, pos, sound, volume, pitch);
     }
 
     // ================================================================== boss bar, saving, never despawning
 
-    private void styleBossBar() {
+    void styleBossBar() {
         this.bossBar.setName(this.getTypeName());
-        this.bossBar.setColor(this.flies() ? Config.PHASE2_BAR_COLOR.get() : Config.PHASE1_BAR_COLOR.get());
+        this.bossBar.setColor(this.flies() ? this.barColorInPhaseTwo() : Config.PHASE1_BAR_COLOR.get());
         this.bossBar.setVisible(true);
     }
 
-    private void refreshBossBarPlayers(ServerLevel level) {
+    void refreshBossBarPlayers(ServerLevel level) {
         if (this.getPhase() != PHASE_CHANGING) this.styleBossBar();
         List<ServerPlayer> inRange = new ArrayList<>();
         for (ServerPlayer player : level.players()) {
@@ -2085,7 +2157,7 @@ public class CosmicWizard extends Monster {
         out.putBoolean("Fighting", this.fighting);
         out.putBoolean("LastStand", this.lastStand);
         out.putLong("LonelySince", this.lonelySince);
-        out.putDouble("WizardHealth", changing ? Config.PHASE2_HEALTH.get() : this.getHealth());
+        out.putDouble("WizardHealth", changing ? this.healthInPhaseTwo() : this.getHealth());
         out.putString("Robbed", this.robbed == null ? "" : this.robbed.toString());
         if (this.home != null) {
             out.putDouble("HomeX", this.home.x);
@@ -2104,20 +2176,9 @@ public class CosmicWizard extends Monster {
     @Override
     public void readAdditionalSaveData(ValueInput in) {
         super.readAdditionalSaveData(in);
-        if (in.getIntOr("Phase", 1) == 2) {
-            this.entityData.set(DATA_PHASE, PHASE_TWO);
-            this.setNoGravity(true);
-            this.setWizardPose(POSE_FLOAT);
-            for (EquipmentSlot slot : EquipmentSlot.values()) {
-                if (slot != EquipmentSlot.MAINHAND) this.setItemSlot(slot, ItemStack.EMPTY); // a stolen weapon goes back in a moment
-            }
-        } else {
-            this.entityData.set(DATA_PHASE, PHASE_ONE);
-            this.setWizardPose(POSE_IDLE);
-        }
+        this.setPhase(in.getIntOr("Phase", this.firstPhase() == PHASE_TWO ? 2 : 1) == 2 ? PHASE_TWO : this.firstPhase());
         this.fighting = in.getBooleanOr("Fighting", false);
         this.lastStand = in.getBooleanOr("LastStand", false);
-        this.applyStats();
         double health = in.getDoubleOr("WizardHealth", 0.0);
         this.setHealth(health > 0.0 ? (float) health : this.getMaxHealth());
         this.lonelySince = in.getLongOr("LonelySince", -1L);
@@ -2130,7 +2191,6 @@ public class CosmicWizard extends Monster {
             this.origin = new Vec3(in.getDoubleOr("OriginX", 0.0), y, in.getDoubleOr("OriginZ", 0.0));
             this.originDimension = in.getStringOr("OriginDimension", "");
         }
-        this.styleBossBar();
     }
 
     @Override
