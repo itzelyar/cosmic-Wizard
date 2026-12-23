@@ -29,9 +29,11 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.SpawnEggItem;
 import net.minecraftforge.event.AnvilUpdateEvent;
+import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.BuildCreativeModeTabContentsEvent;
 import net.minecraftforge.event.entity.EntityAttributeCreationEvent;
 import net.minecraftforge.event.entity.living.LivingAttackEvent;
+import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.config.ModConfig;
 import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
@@ -189,7 +191,7 @@ public final class CosmicWizardMod {
     public static final RegistryObject<Item> COSMIC_DUST_ITEM = ITEMS.register("cosmic_dust",
             () -> new Item(new Item.Properties().setId(ITEMS.key("cosmic_dust")).fireResistant().rarity(Rarity.RARE)));
 
-    /** Ice, super fireball, golden shield, lightning and stone Wizards for you. It never breaks. */
+    /** The Wizard's spells for you, see StaffSpell. It never breaks. */
     public static final RegistryObject<Item> COSMIC_STAFF = ITEMS.register("cosmic_staff",
             () -> new CosmicStaffItem(new Item.Properties()
                     .setId(ITEMS.key("cosmic_staff"))
@@ -252,6 +254,8 @@ public final class CosmicWizardMod {
         });
         AnvilUpdateEvent.BUS.addListener((Consumer<AnvilUpdateEvent>) CosmicStaffItem::onAnvil);
         LivingAttackEvent.BUS.addListener((Predicate<LivingAttackEvent>) StaffMagic::onAttack);
+        LivingHurtEvent.BUS.addListener((Consumer<LivingHurtEvent>) StaffMagic::onHurt);
+        TickEvent.PlayerTickEvent.Post.BUS.addListener(ModAdvancements::onPlayerTick);
         BuildCreativeModeTabContentsEvent.BUS.addListener(CosmicWizardMod::addCreative);
 
         // creates config/cosmicwizard-common.toml

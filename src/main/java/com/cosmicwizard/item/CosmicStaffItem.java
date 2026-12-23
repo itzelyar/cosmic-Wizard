@@ -25,15 +25,19 @@ import java.util.function.Consumer;
 
 /**
  * The Cosmic Staff, crafted with the cosmic dust of the Cosmic Soul Wizard. Right-click casts the selected spell. The golden
- * shield stays until you click it again or take another item, and you can use the other spells behind it. Hold Ctrl and scroll to pick another spell (client/StaffScroller).
+ * shield stays for a few seconds, or until you click it again or take another item, and you can use the other spells behind it. Hold Ctrl and scroll to pick another spell (client/StaffHud).
  *
  * The selected spell and the cooldowns are saved on the staff itself, so the spell bar on your screen always knows them:
  *   "Spell"  - number of the selected spell
  *   "Ready0", "Ready1"... - the game time when a spell can be used again,  "Wait0"... - how long that wait was
  *   "Dust"   - how much Cosmic Dust was put into it in an anvil, every one makes it stronger ({@link #onAnvil})
+ *   "Step"   - 1 = a Star Portal Core was put into it, the star step is unlocked
  * What the spells do is in {@link StaffMagic}.
  */
 public class CosmicStaffItem extends Item {
+    /** What the anvil takes for the Star Portal Core. */
+    private static final int CORE_LEVELS = 5;
+
     public CosmicStaffItem(Item.Properties properties) {
         super(properties);
     }
@@ -52,13 +56,20 @@ public class CosmicStaffItem extends Item {
     }
 
     public static StaffSpell selected(ItemStack staff) {
-        return StaffSpell.byIndex(data(staff).getIntOr("Spell", 0));
+        StaffSpell spell = StaffSpell.byIndex(data(staff).getIntOr("Spell", 0));
+        return isUnlocked(staff, spell) ? spell : StaffSpell.ICE;
+    }
+
+    /** Only the star step has to be unlocked, with a Star Portal Core in an anvil. */
+    public static boolean isUnlocked(ItemStack staff, StaffSpell spell) {
+        return spell != StaffSpell.STEP || data(staff).getIntOr("Step", 0) > 0;
     }
 
     public static void select(Player player, int index) {
         ItemStack staff = held(player);
         if (staff.isEmpty()) return;
         int spell = StaffSpell.byIndex(index).ordinal();
+        if (!isUnlocked(staff, StaffSpell.byIndex(index))) return;
         CustomData.update(DataComponents.CUSTOM_DATA, staff, tag -> tag.putInt("Spell", spell));
     }
 
@@ -83,25 +94,34 @@ public class CosmicStaffItem extends Item {
         });
     }
 
-    // ------------------------------------------------------------------ Cosmic Dust in an anvil: every spell gets stronger
+    // ------------------------------------------------------------------ in an anvil: Cosmic Dust makes the spells stronger, a Star Portal Core unlocks the star step
 
     /** How much Cosmic Dust is in this staff. */
     public static int dust(ItemStack staff) { return Math.max(0, Math.min(Config.STAFF_MOST_DUST.get(), data(staff).getIntOr("Dust", 0))); }
 
-    /** Staff (left) + Cosmic Dust (right). Takes as much dust from the pile as still fits in. */
+    /** Staff (left) + Cosmic Dust (right, takes as much from the pile as still fits in) or a Star Portal Core (right). */
     public static void onAnvil(AnvilUpdateEvent event) {
         ItemStack left = event.getLeft(), right = event.getRight();
-        if (!left.is(CosmicWizardMod.COSMIC_STAFF.get()) || !right.is(CosmicWizardMod.COSMIC_DUST_ITEM.get())) return;
+        if (!left.is(CosmicWizardMod.COSMIC_STAFF.get())) return;
+        if (right.is(CosmicWizardMod.STAR_PORTAL_CORE.get())) {
+            if (!isUnlocked(left, StaffSpell.STEP)) finishAnvil(event, "Step", 1, 1, CORE_LEVELS);
+            return;
+        }
+        if (!right.is(CosmicWizardMod.COSMIC_DUST_ITEM.get())) return;
         int had = dust(left), used = Math.min(right.getCount(), Config.STAFF_MOST_DUST.get() - had);
         if (used <= 0) return; // it is full
-        int now = had + used;
-        ItemStack out = left.copy();
-        CustomData.update(DataComponents.CUSTOM_DATA, out, tag -> tag.putInt("Dust", now));
+        finishAnvil(event, "Dust", had + used, used, used);
+    }
+
+    /** The new staff has this number saved on it. */
+    private static void finishAnvil(AnvilUpdateEvent event, String key, int value, int material, int levels) {
+        ItemStack left = event.getLeft(), out = left.copy();
+        CustomData.update(DataComponents.CUSTOM_DATA, out, tag -> tag.putInt(key, value));
         String name = event.getName();
         if (name != null && !name.isBlank() && !name.equals(left.getHoverName().getString())) out.set(DataComponents.CUSTOM_NAME, Component.literal(name));
         event.setOutput(out);
-        event.setCost(used);
-        event.setMaterialCost(used);
+        event.setCost(levels);
+        event.setMaterialCost(material);
     }
 
     // ------------------------------------------------------------------ using it
@@ -111,7 +131,9 @@ public class CosmicStaffItem extends Item {
         ItemStack staff = player.getItemInHand(hand);
         StaffSpell spell = selected(staff);
         long now = level.getGameTime();
-        if (cooldownLeft(staff, spell, now) > 0L && (!player.isCreative() || spell == StaffSpell.WIZARDS)) {
+        // the shield is already there: this click puts it away. Your own computer doesn't know that, so it always asks the server
+        boolean shieldClick = spell == StaffSpell.SHIELD && (level.isClientSide() || StaffMagic.hasShield(player));
+        if (!shieldClick && cooldownLeft(staff, spell, now) > 0L && (!player.isCreative() || spell == StaffSpell.WIZARDS)) {
             if (player instanceof ServerPlayer caster) StaffMagic.notReady(caster, spell, cooldownLeft(staff, spell, now));
             return InteractionResult.FAIL;
         }
@@ -147,8 +169,8 @@ public class CosmicStaffItem extends Item {
         StaffSpell selected = selected(stack);
         int dust = dust(stack);
         for (StaffSpell spell : StaffSpell.values()) {
-            tooltip.accept(Component.literal(spell == selected ? " > " : "   ").append(spell.displayName()).append(Component.literal(": ")).append(spell.power(dust))
-                    .withStyle(s -> s.withColor(spell.color())));
+            tooltip.accept(Component.literal(spell == selected ? " > " : "   ").append(spell.displayName()).append(Component.literal(": ")).append(isUnlocked(stack, spell) ? spell.power(dust) : Component.translatable("tooltip.cosmicwizard.staff.locked"))
+                    .withStyle(s -> s.withColor(isUnlocked(stack, spell) ? spell.color() : 0x777777)));
         }
         tooltip.accept(Component.translatable("tooltip.cosmicwizard.staff.dust", dust, Config.STAFF_MOST_DUST.get()).withStyle(s -> s.withColor(0xFFEBB0)));
     }

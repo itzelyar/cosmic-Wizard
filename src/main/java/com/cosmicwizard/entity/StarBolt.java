@@ -19,7 +19,7 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * A small golden star. The Cosmic Wizard shoots many of them at once (star barrage), an awakened Wizard statue
- * shoots one at a time. It flies straight, so keep moving sideways.
+ * shoots one at a time, and so does a player with the star shower of the Cosmic Staff. It flies straight, so keep moving sideways.
  */
 public class StarBolt extends ThrowableProjectile {
     public StarBolt(EntityType<? extends StarBolt> type, Level level) {
@@ -59,6 +59,7 @@ public class StarBolt extends ThrowableProjectile {
     protected boolean canHitEntity(Entity e) {
         if (!super.canHitEntity(e)) return false;
         if (this.getOwner() instanceof StatueWizard friend && friend.isFriend()) return e instanceof LivingEntity living && friend.mayFight(living);
+        if (this.getOwner() instanceof Player player) return StaffMagic.mayHurt(player, e); // from a Cosmic Staff
         if (CosmicWizard.isCosmic(e)) return false;
         return !(this.getOwner() instanceof StatueWizard) || e instanceof Player; // the statues only fight against you
     }
@@ -75,7 +76,8 @@ public class StarBolt extends ThrowableProjectile {
                 e.hurtServer(level, ModDamage.source(level, ModDamage.GOLDEN_BOLT, this, this.getOwner()), Config.STATUE_DAMAGE.get().floatValue());
             } else {
                 e.invulnerableTime = 0; // every single star counts, even if another one hit a moment ago
-                e.hurtServer(level, ModDamage.source(level, ModDamage.STAR, this, this.getOwner()), Config.STAR_DAMAGE.get().floatValue());
+                e.hurtServer(level, ModDamage.source(level, ModDamage.STAR, this, this.getOwner()),
+                        (this.getOwner() instanceof Player ? Config.STAFF_STAR_DAMAGE : Config.STAR_DAMAGE).get().floatValue());
             }
         }
         ModSounds.play(level, this.position(), ModSounds.STAR_HIT, 0.8F, 1.4F);

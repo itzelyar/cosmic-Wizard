@@ -24,9 +24,11 @@ import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.portal.TeleportTransition;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.entity.living.LivingAttackEvent;
+import net.minecraftforge.event.entity.living.LivingHurtEvent;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -39,7 +41,7 @@ import java.util.UUID;
 
 /**
  * What the spells of the Cosmic Staff do (server). It is the Wizard's own magic, but now it is on your side:
- * his ice, his fireball, his shield, his lightning and his stone Wizards. Numbers: {@link Config}, section cosmic_staff.
+ * his ice, his fireball, his shield, his lightning, his stars and his stone Wizards. Numbers: {@link Config}, section cosmic_staff.
  */
 public final class StaffMagic {
     private StaffMagic() {}
@@ -54,6 +56,7 @@ public final class StaffMagic {
         private double shieldDamage;
         private long shieldTime;
         private boolean shieldUp;
+        private long shieldSince, shieldUntil;
         private long lastShieldClick = -100L, lastBlock = -100L, lastHit = -100L;
         private StaffShield shield;     // what you see of it
         private double lungeLeft;       // blocks
@@ -65,6 +68,11 @@ public final class StaffMagic {
         private long pickedUntil, lastPick = -100L;
         private int slamTicks;          // > 0: on its way into the ground
         private Vec3 slamTo = Vec3.ZERO;
+        private BlockPos pickedFrom = BlockPos.ZERO; // where the copy of the block comes from
+        private final List<Vec3> stars = new ArrayList<>(); // the ones that are still waiting
+        private long nextStar;
+        private UUID stepTarget;        // the one you have just teleported behind
+        private long stepSince, stepUntil;
     }
 
     private static final Map<UUID, State> STATES = new HashMap<>();
@@ -134,10 +142,12 @@ public final class StaffMagic {
             case ICE -> ice(level, player, dust);
             case FIREBALL -> fireball(level, player, dust);
             case LIGHTNING -> lightning(player, dust);
+            case STARS -> stars(level, player, dust);
+            case STEP -> step(level, player);
             case WIZARDS -> wizards(level, player, StaffPower.wizards(dust));
             case LUNGE -> lunge(level, player, dust);
             case PICK_UP -> pickUp(level, player, dust);
-            case SHIELD -> shield(level, player);
+            case SHIELD -> shield(level, player, dust);
         };
     }
 
@@ -158,7 +168,10 @@ public final class StaffMagic {
         long now = level.getGameTime();
         if (state == null || state.lastTick == now) return; // two staffs don't make it faster
         state.lastTick = now;
+        boolean hadShield = state.shieldUp;
         if (isShieldUp(player)) showShield(level, player, state); // also after you went through a portal
+        else if (hadShield) ModSounds.play(level, player.position(), ModSounds.SHIELD_UP, 0.7F, 0.7F); // its time is over
+        tickStars(level, player, state, now);
         tickLunge(level, player, state);
         tickPickUp(level, player, state, now, staff);
         tickLightning(level, player, state, now);
@@ -190,7 +203,7 @@ public final class StaffMagic {
             return StaffSpell.ICE.cooldown() / 2;
         }
         for (LivingEntity victim : victims) {
-            victim.hurtServer(level, player.damageSources().playerAttack(player), (float) StaffPower.iceDamage(dust));
+            victim.hurtServer(level, player.damageSources().playerAttack(player), (float) StaffPower.iceDamage());
             // bosses are too strong for the ice, it only hurts them
             if (victim.isAlive() && (victim.canUsePortal(true) || victim instanceof StatueWizard)) {
                 IcePrison.spawn(level, victim.position(), victim, (int) (StaffPower.iceSeconds(dust) * 20.0)).letHitsThrough();
@@ -313,14 +326,14 @@ public final class StaffMagic {
 
     // ------------------------------------------------------------------ pick up and slam
 
-    /** First click: picks up the one (or the block) you look at. Every other click: slams it to the place you look at. */
+    /** First click: picks up the one (or the block) you look at. The next click: slams it to the place you look at. */
     private static int pickUp(ServerLevel level, ServerPlayer player, int dust) {
         State state = state(player);
         long now = level.getGameTime();
         boolean stillPressed = isStillPressed(now, state.lastPick);
         state.lastPick = now;
         if (state.picked != null) {
-            if (!stillPressed && state.slamTicks == 0) slam(level, player, state);
+            if (!stillPressed && state.slamTicks == 0) slam(level, player, state, dust);
             return 0; // the cooldown starts when you let go
         }
         LivingEntity target = lookedAt(level, player, 14.0);
@@ -335,15 +348,24 @@ public final class StaffMagic {
             Vec3 at = lookPoint(level, player, 14.0);
             BlockPos pos = BlockPos.containing(at.add(player.getLookAngle().scale(0.02)));
             if (!CosmicBlock.isGood(level, pos, level.getBlockState(pos))) return 0;
+            state.pickedFrom = pos;
             state.picked = CosmicBlock.pickUp(level, player, pos, Config.STAFF_BLOCK_DAMAGE.get().floatValue()).getUUID();
         }
-        state.pickedUntil = now + (long) (StaffPower.holdSeconds(dust) * 20.0);
+        state.pickedUntil = now + Config.ticks(Config.STAFF_HOLD_SECONDS);
         state.slamTicks = 0;
         ModSounds.play(level, player.position(), ModSounds.GRAB_CATCH, 1.4F, 1.2F);
         return 0;
     }
 
-    private static void slam(ServerLevel level, ServerPlayer player, State state) {
+    /** Most of the time the magic ends with the slam. With some luck you still hold it, and the time starts again. */
+    private static boolean isLucky(ServerPlayer player, State state, long now, int dust) {
+        if (player.getRandom().nextDouble() * 100.0 >= StaffPower.keepPercent(dust)) return false;
+        state.pickedUntil = now + Config.ticks(Config.STAFF_HOLD_SECONDS);
+        player.sendOverlayMessage(Component.translatable("message.cosmicwizard.staff.still_holding"));
+        return true;
+    }
+
+    private static void slam(ServerLevel level, ServerPlayer player, State state, int dust) {
         Entity picked = level.getEntity(state.picked);
         if (picked == null) return;
         ModSounds.play(level, player.position(), ModSounds.GRAB_THROW, 1.4F, 1.0F);
@@ -351,6 +373,9 @@ public final class StaffMagic {
             LivingEntity enemy = lookedAt(level, player, 40.0);
             block.launch(enemy != null ? enemy.getBoundingBox().getCenter() : lookPoint(level, player, 40.0), 2.2F);
             state.pickedUntil = 0L;
+            if (CosmicBlock.isGood(level, state.pickedFrom, level.getBlockState(state.pickedFrom)) && isLucky(player, state, level.getGameTime(), dust)) { // another copy of it
+                state.picked = CosmicBlock.pickUp(level, player, state.pickedFrom, Config.STAFF_BLOCK_DAMAGE.get().floatValue()).getUUID();
+            }
             return;
         }
         Vec3 eye = player.getEyePosition(), at = lookPoint(level, player, 24.0);
@@ -376,7 +401,7 @@ public final class StaffMagic {
         if (now % 2L == 0L) Magic.beam(level, tip(player), middle, 0.7F, (int) (now % 100000L));
         if (picked instanceof Mob mob) IcePrison.calm(mob);
         if (state.slamTicks > 0) {
-            tickSlam(level, player, state, (LivingEntity) picked);
+            tickSlam(level, player, state, (LivingEntity) picked, CosmicStaffItem.dust(held));
             return;
         }
         double far = Math.min(4.0 + picked.getBbWidth() * 0.5, Math.max(1.5, lookPoint(level, player, 6.0).distanceTo(eye) - picked.getBbWidth() * 0.5));
@@ -386,14 +411,14 @@ public final class StaffMagic {
         else if (picked instanceof LivingEntity victim) Magic.drag(victim, way);
     }
 
-    private static void tickSlam(ServerLevel level, ServerPlayer player, State state, LivingEntity victim) {
+    private static void tickSlam(ServerLevel level, ServerPlayer player, State state, LivingEntity victim, int dust) {
         Vec3 way = state.slamTo.subtract(victim.position());
         boolean there = way.length() < 1.6 + victim.getBbWidth() * 0.5 || victim.horizontalCollision && state.slamTicks > 2 || victim.onGround() && state.slamTicks > 3;
         if (!there && ++state.slamTicks < 16) {
             Magic.drag(victim, way.normalize().scale(Math.min(2.0, way.length())));
             return;
         }
-        state.slamTicks = 0; // it comes back to you, and you can do it again
+        state.slamTicks = 0;
         Vec3 at = victim.position();
         Magic.drag(victim, new Vec3(0.0, 0.3, 0.0));
         double damage = Config.STAFF_SLAM_DAMAGE.get();
@@ -401,6 +426,7 @@ public final class StaffMagic {
             if (e != victim) Magic.hitAgain(level, e, player.damageSources().playerAttack(player), damage * 0.5);
         }
         Magic.hitAgain(level, victim, player.damageSources().playerAttack(player), damage);
+        if (!victim.isAlive() || !isLucky(player, state, level.getGameTime(), dust)) state.pickedUntil = 0L; // the magic ends, see tickPickUp
         ModSounds.play(level, at, ModSounds.GRAB_SLAM, 1.8F, 1.0F);
         level.sendParticles(ParticleTypes.EXPLOSION, at.x, at.y + 0.3, at.z, 2, 0.4, 0.2, 0.4, 0.0);
         level.sendParticles(ParticleTypes.POOF, at.x, at.y + 0.2, at.z, 20, 0.6, 0.1, 0.6, 0.08);
@@ -409,8 +435,8 @@ public final class StaffMagic {
 
     // ------------------------------------------------------------------ the golden shield
 
-    /** Click: the shield is there and stays. Click again: it is gone. It blocks everything from all sides until it has taken too much. */
-    private static int shield(ServerLevel level, ServerPlayer player) {
+    /** Click: the shield is there for a few seconds. Click again: it is gone. It blocks everything from all sides until it has taken too much. */
+    private static int shield(ServerLevel level, ServerPlayer player, int dust) {
         State state = state(player);
         long now = level.getGameTime();
         boolean stillPressed = isStillPressed(now, state.lastShieldClick);
@@ -419,18 +445,25 @@ public final class StaffMagic {
         if (isShieldUp(player)) {
             state.shieldUp = false;
             ModSounds.play(level, player.position(), ModSounds.SHIELD_UP, 0.7F, 0.7F);
-        } else {
-            state.shieldUp = true;
-            showShield(level, player, state);
+            return StaffSpell.SHIELD.cooldown();
         }
-        return 0; // it only has to rest when it was broken
+        int life = Math.max(1, (int) Math.round(StaffPower.shieldSeconds(dust) * 20.0));
+        state.shieldUp = true;
+        state.shieldSince = now;
+        state.shieldUntil = now + life;
+        showShield(level, player, state);
+        return life + StaffSpell.SHIELD.cooldown(); // the dark part in the spell bar runs from now on: first the shield, then the rest
     }
 
-    /** Only as long as you hold the staff. If you take something else it is gone, and you have to click again. */
+    /** For the staff: the next click puts the shield away. */
+    public static boolean hasShield(Player player) { return isShieldUp(player); }
+
+    /** Only as long as you hold the staff, and only until its time is over. */
     static boolean isShieldUp(Player player) {
         State state = STATES.get(player.getUUID());
         if (state == null || !state.shieldUp) return false;
-        if (!player.isAlive() || CosmicStaffItem.held(player).isEmpty()) state.shieldUp = false;
+        long now = player.level().getGameTime();
+        if (!player.isAlive() || CosmicStaffItem.held(player).isEmpty() || now >= state.shieldUntil || now < state.shieldSince) state.shieldUp = false; // now < since: another world
         return state.shieldUp;
     }
 
@@ -449,7 +482,7 @@ public final class StaffMagic {
     /** What the shield has taken so far, 0 = new, 1 = broken. If nothing hits it for 4 seconds, it repairs itself (in about 8 seconds). */
     static float shieldDamage(Player player, long now) {
         State state = state(player);
-        double strength = StaffPower.shieldPerHit() * StaffPower.shieldHits(CosmicStaffItem.dust(CosmicStaffItem.held(player)));
+        double strength = Config.STAFF_SHIELD_STRENGTH.get();
         state.shieldDamage = Math.max(0.0, state.shieldDamage - Math.max(0L, now - Math.max(state.shieldTime, state.lastHit + 80L)) * strength / 160.0);
         state.shieldTime = now;
         return (float) Mth.clamp(state.shieldDamage / strength, 0.0, 1.0);
@@ -476,6 +509,110 @@ public final class StaffMagic {
             CosmicStaffItem.setCooldown(CosmicStaffItem.held(player), StaffSpell.SHIELD, now, StaffSpell.SHIELD.cooldown());
         }
         return true;
+    }
+
+    // ------------------------------------------------------------------ the star shower
+
+    /** Small star portals open in a half circle around you, like his, and a star shoots out of every one. */
+    private static int stars(ServerLevel level, ServerPlayer player, int dust) {
+        State state = state(player);
+        int count = StaffPower.stars(dust);
+        Vec3 forward = Magic.flat(player.getLookAngle()), side = new Vec3(-forward.z, 0.0, forward.x);
+        state.stars.clear();
+        for (int i = 0; i < count; i++) {
+            double angle = count == 1 ? Math.PI / 2.0 : Math.PI * i / (count - 1.0);
+            Vec3 spot = player.position().add(side.scale(Math.cos(angle) * 1.9)).add(0.0, 1.3 + Math.sin(angle) * 1.4, 0.0);
+            if (!Magic.isClear(level, player.getEyePosition(), spot, player)) spot = tip(player); // there is a wall
+            state.stars.add(spot);
+            StarPortal.open(level, spot.add(0.0, -0.54, 0.0), player.getYRot(), 0.36F, null, Vec3.ZERO, 0.0F, STAR_DELAY + i * STAR_PAUSE + 8);
+        }
+        state.nextStar = level.getGameTime() + STAR_DELAY;
+        return StaffSpell.STARS.cooldown();
+    }
+
+    private static final int STAR_DELAY = 10, STAR_PAUSE = 4;
+
+    private static void tickStars(ServerLevel level, ServerPlayer player, State state, long now) {
+        if (state.stars.isEmpty() || now < state.nextStar && state.nextStar - now <= STAR_DELAY) return;
+        Vec3 from = state.stars.remove(0);
+        state.nextStar = now + STAR_PAUSE;
+        if (!player.isAlive() || from.distanceTo(player.position()) > 32.0) { // you are somewhere else now
+            state.stars.clear();
+            return;
+        }
+        LivingEntity target = lookedAt(level, player, 40.0);
+        StarBolt.shoot(level, player, from, target != null ? target.getBoundingBox().getCenter() : lookPoint(level, player, 40.0), 1.6F);
+        ModSounds.play(level, from, ModSounds.STAR_SHOOT, 1.0F, 1.2F + player.getRandom().nextFloat() * 0.3F);
+    }
+
+    // ------------------------------------------------------------------ the star step
+
+    /** You are behind your enemy, and for two seconds your hits on him do twice the damage. */
+    private static int step(ServerLevel level, ServerPlayer player) {
+        LivingEntity target = lookedAt(level, player, Config.STAFF_STEP_RANGE.get());
+        if (target == null) {
+            player.sendOverlayMessage(Component.translatable("message.cosmicwizard.staff.no_target"));
+            return 0;
+        }
+        Vec3 spot = behind(level, player, target);
+        if (spot == null) {
+            player.sendOverlayMessage(Component.translatable("message.cosmicwizard.staff.no_room"));
+            return 0;
+        }
+        State state = state(player);
+        Vec3 before = player.getBoundingBox().getCenter(), way = target.getBoundingBox().getCenter().subtract(spot.add(0.0, player.getEyeHeight(), 0.0));
+        float xRot = (float) -(Mth.atan2(way.y, Math.sqrt(way.x * way.x + way.z * way.z)) * Mth.RAD_TO_DEG);
+        starDust(level, before);
+        ModSounds.play(level, before, ModSounds.PORTAL_CLOSE, 0.8F, 1.6F);
+        state.lungeLeft = 0.0;
+        player.teleport(new TeleportTransition(level, spot, Vec3.ZERO, Magic.yRotOf(way), xRot, TeleportTransition.PLACE_PORTAL_TICKET));
+        player.resetFallDistance();
+        state.softLanding = true; // he may be flying
+        starDust(level, spot.add(0.0, 0.9, 0.0));
+        ModSounds.play(level, spot, ModSounds.PORTAL_TRAVEL, 1.0F, 1.6F);
+        long now = level.getGameTime();
+        state.stepTarget = target.getUUID();
+        state.stepSince = now;
+        state.stepUntil = now + (long) (Config.STAFF_STEP_SECONDS.get() * 20.0);
+        return StaffSpell.STEP.cooldown();
+    }
+
+    private static void starDust(ServerLevel level, Vec3 at) {
+        level.sendParticles(Magic.dust(0x5AB4FF, 1.5F), at.x, at.y, at.z, 35, 0.3, 0.6, 0.3, 0.0);
+        level.sendParticles(ParticleTypes.END_ROD, at.x, at.y, at.z, 14, 0.2, 0.5, 0.2, 0.06);
+    }
+
+    /** A free place right behind him, or a bit beside it if there is a wall. Null = there is no room at all. */
+    private static Vec3 behind(ServerLevel level, ServerPlayer player, LivingEntity target) {
+        Vec3 back = Magic.flat(target.getLookAngle()).scale(-1.0);
+        if (back.lengthSqr() < 0.5) back = Magic.flat(target.position().subtract(player.position())); // he looks straight up or down
+        if (back.lengthSqr() < 0.5) back = new Vec3(1.0, 0.0, 0.0);
+        double away = target.getBbWidth() * 0.5 + 1.2, half = player.getBbWidth() * 0.5;
+        Vec3 middle = target.getBoundingBox().getCenter();
+        for (int angle : new int[] {0, 30, -30, 60, -60, 90, -90, 130, -130, 180}) {
+            double a = Math.toRadians(angle), cos = Math.cos(a), sin = Math.sin(a);
+            Vec3 beside = target.position().add(new Vec3(back.x * cos - back.z * sin, 0.0, back.x * sin + back.z * cos).scale(away));
+            for (double up : new double[] {0.0, 1.0}) { // one block higher on a slope
+                Vec3 spot = Magic.floorUnder(level, beside.add(0.0, up, 0.0), 3);
+                AABB box = new AABB(spot.x - half, spot.y + 0.01, spot.z - half, spot.x + half, spot.y + player.getBbHeight(), spot.z + half);
+                if (level.noCollision(box) && Magic.isClear(level, middle, spot.add(0.0, player.getEyeHeight(), 0.0), target)) return spot;
+            }
+        }
+        return null;
+    }
+
+    /** Forge asks us how much damage a hit does. */
+    public static void onHurt(LivingHurtEvent event) {
+        if (!(event.getSource().getEntity() instanceof ServerPlayer player)) return;
+        State state = STATES.get(player.getUUID());
+        LivingEntity victim = event.getEntity();
+        if (state == null || !victim.getUUID().equals(state.stepTarget) || !(victim.level() instanceof ServerLevel level)) return;
+        long now = level.getGameTime();
+        if (now < state.stepSince || now > state.stepUntil) return;
+        event.setAmount(event.getAmount() * Config.STAFF_STEP_FACTOR.get().floatValue());
+        Vec3 at = victim.getBoundingBox().getCenter();
+        starDust(level, at);
+        ModSounds.play(level, at, ModSounds.LUNGE_HIT, 1.0F, 1.5F);
     }
 
     // ------------------------------------------------------------------ the stone Wizards

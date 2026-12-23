@@ -1,0 +1,25 @@
+{
+  "parent": "minecraft:adventure/root",
+  "display": {
+    "icon": {
+      "id": "minecraft:dark_oak_door"
+    },
+    "title": {
+      "translate": "advancement.cosmicwizard.big_mansion.title"
+    },
+    "description": {
+      "translate": "advancement.cosmicwizard.big_mansion.description"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "beaten": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "beaten"
+    ]
+  ]
+}

@@ -589,7 +589,7 @@ public class CosmicWizard extends Monster {
             this.blockWithShield(level, attacker, amount);
             return false;
         }
-        if (this.shieldDownTicks > 0) amount *= Config.STUNNED_DAMAGE.get().floatValue(); // stunned: you only have a second, so make it count
+        if (this.shieldDownTicks > 0) amount *= Config.STUNNED_DAMAGE.get().floatValue(); // stunned: you only have two seconds, so make them count
         boolean hurt = super.hurtServer(level, source, amount);
         if (!hurt || !this.isAlive()) return hurt;
 
@@ -959,14 +959,14 @@ public class CosmicWizard extends Monster {
 
     // ------------------------------------------------------------------ fireballs
 
-    /** Several fireballs in a row. Each one flies to the place where you are at that moment: don't stand still. */
+    /** One fireball (more in the config). It flies to the place where you are at that moment: don't stand still. */
     private void tickFire(ServerLevel level, LivingEntity target) {
         this.attackTicks++;
         this.standStill();
         this.face(target);
         Vec3 tip = this.castingPoint();
         int windup = this.isLowHealth() ? 14 : 20;
-        int count = Config.FIREBALLS.get() + (this.isLowHealth() ? 1 : 0);
+        int count = Config.FIREBALLS.get();
         int since = this.attackTicks - windup;
         if (since < 0 || since % 9 != 0) {
             int power = since < 0 ? this.attackTicks : 9;

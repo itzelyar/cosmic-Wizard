@@ -12,8 +12,8 @@ His magic is **golden**. Only the star portals are blue, so a **blue** line alwa
 ### Attacks he has in both phases
 | Attack | What happens | What you can do |
 |---|---|---|
-| **Golden shield** | A round shield, 3 blocks wide, that always floats between him and you. It blocks everything, also arrows and hits from behind. | Every hit makes **cracks**. It takes **at least 4 hits** to break it. Then he is stunned for **1 second** and your hits do **double damage**. In phase 2 he has to **lower the shield** for telekinesis, lunge, hand combo, weapon steal and portal punch: hit him then! |
-| **Fireballs** | 3 fireballs in a row (4 when he is below half health), **40 damage** each. In 20% of the cases an **ice prison** comes first: a snow ring follows you, stops and freezes everything inside, then one fireball comes. | Keep running sideways: they fly to where you are at that moment. Leave the snow ring when it stops. A friend can break the ice with 3 hits. |
+| **Golden shield** | A round shield, 3 blocks wide, that always floats between him and you. It blocks everything, also arrows and hits from behind. | Every hit makes **cracks**. It takes **at least 4 hits** to break it. Then he is stunned for **2 seconds** and your hits do **double damage**. In phase 2 he has to **lower the shield** for telekinesis, lunge, hand combo, weapon steal and portal punch: hit him then! |
+| **Fireball** | **One** fireball, **40 damage**. In 20% of the cases an **ice prison** comes first: a snow ring follows you, stops and freezes everything inside, then one fireball comes. | Keep running sideways: it flies to where you are at that moment. Leave the snow ring when it stops. A friend can break the ice with 3 hits. |
 | **Lunge** | A golden dotted line, then he rams you (8 damage) and knocks you about 20 blocks away. Up to **3 times in a row** (2 in phase 1). | Jump aside. A shield stops the damage and most of the push. |
 | **Lightning** | 5 strikes (7 in phase 2 or below half health), 9 damage each. | Don't stand in the golden rings. |
 | **Staff burst** (phase 1) | If you stand right next to him for 2 seconds, a golden ring grows and pushes everyone away. | Step back when you see the ring. |
@@ -95,23 +95,28 @@ Craft it with what the Cosmic Soul Wizard drops:
 |---|---|---|
 | **Ice Prison** | Freezes every enemy within 3 blocks of the place you look at for 5 seconds (6 damage). They can't do anything: no walking, attacking, shooting, teleporting or exploding. You can hit them through the ice. Bosses can't be frozen. | 6 s |
 | **Super Fireball** | A huge fireball: 40 damage, and 20 for every enemy in the big explosion. It never breaks blocks. | 2 s |
-| **Golden Shield** | Click once: the shield is there and stays, and you can **use your other spells** behind it. Click again to put it away. If you take another item it disappears. It blocks everything from all sides and breaks after 4 hits, or more if the hits are weak. If nothing hits it for 4 seconds, it repairs itself. | 5 s, only if it broke |
-| **Lightning Storm** | 12 bolts one after the other, 10 damage each. They follow the place you look at and find enemies near it. | 8 s |
+| **Golden Shield** | Click once: the shield is there for **5 seconds**, and you can **use your other spells** behind it. Click again to put it away earlier. If you take another item it disappears. It blocks everything from all sides and breaks after 4 hits, or more if the hits are weak. | 5 s after it is gone |
+| **Lightning Storm** | 6 bolts in a row, 10 damage each. They follow the place you look at and find enemies near it. | 8 s |
 | **Stone Wizards** | 8 stone Wizards fight for you (40 health, 10 damage). After 32 seconds they disappear. | when all of them are dead or gone |
 | **Lunge** | You fly **50 blocks** where you look (steer with the mouse) and ram every enemy on the way: 15 damage and a big push. Sneak to stop early. You land softly. | 3 s after the flight |
-| **Pick Up and Slam** | Look at a mob, a player or a block and right-click: you hold it in the air for **5 seconds**. Right-click again to **slam** it where you look. Mobs and players: 15 damage per slam, they come back up and you can slam them again. Blocks (copies): 40 damage. Bosses are too strong. | 4 s after you let go |
+| **Pick Up and Slam** | Look at a mob, a player or a block and right-click: you hold it in the air for **5 seconds**. Right-click again to **slam** it where you look. Mobs and players: 15 damage. Blocks (copies): 40 damage. Then the magic ends, but with a **10%** chance you still hold it and the 5 seconds start again. Bosses are too strong. | 4 s after you let go |
+| **Star Shower** | Small star portals open around you and shoot **3 stars** at the enemy you look at, 10 damage each. | 4 s |
+| **Star Step** (locked) | You teleport **behind the enemy** you look at (up to 30 blocks away). For **2 seconds** your hits on him do **double damage**. | 8 s |
 
-**Make it stronger:** put the staff and **Cosmic Dust** into an **anvil**, up to **16** dust, 1 level each. Every dust makes all spells better:
+**Unlock Star Step:** put the staff and a **Star Portal Core** into an **anvil** (5 levels). The core is used up.
 
-| Spell | Per dust | With 16 dust |
+**Make it stronger:** put the staff and **Cosmic Dust** into an **anvil**, up to **4** dust, 1 level each:
+
+| Spell | Per dust | With 4 dust |
 |---|---|---|
-| Ice Prison | +2 seconds, +2 damage | 37 s, 38 damage |
-| Super Fireball | +5 damage | 120 damage |
-| Golden Shield | +1 hit | 20 hits |
-| Lightning Storm | +2 bolts | 44 bolts |
-| Stone Wizards | +4 | 64 (the maximum, with 14 dust) |
-| Lunge | +10 blocks | 210 blocks |
-| Pick Up and Slam | +1 second | 21 s |
+| Ice Prison | +1 second | 9 s |
+| Super Fireball | +1 damage | 44 damage |
+| Golden Shield | +1 second | 9 s |
+| Lightning Storm | +1 bolt | 10 bolts |
+| Stone Wizards | +1 | 12 |
+| Lunge | +25% | 100 blocks |
+| Pick Up and Slam | +5% chance to keep it | 30% |
+| Star Shower | +1 star | 7 stars |
 
 Your magic never hurts you, your pets or your own stone Wizards, and explosions leave villagers and animals alone. It works against The Wizard and all the others too. If your shield blocks his fists, he is stunned.
 
@@ -158,8 +163,8 @@ Start the game once with the mod, then open **`config/cosmicwizard-common.toml`*
 | Health | `[boss]` | `phase1Health` (120), `phase2Health` (250), `lastStandHealth` (10 = the last 5 hearts, 0 = off) |
 | When the fight starts, how far he goes, reset | `[boss]` | `startDistance` (14), `fightRadius` (40), `resetAfterSeconds` (300) |
 | Look and sound | `[boss]` | `showDiamondArmor` (false), `phase1BarColor` (YELLOW), `phase2BarColor` (BLUE), `soundVolume` (1.0) |
-| Shield | `[shield]` | `strength` (40 = how much damage it takes), `minimumHits` (4), `comeBackSeconds` (1), `stunnedDamageFactor` (2), `alsoInPhase2` (true) |
-| Fireballs and ice | `[ice_and_fire]` | `onlyFireballsChance` (0.8), `fireballsInARow` (3), `fireballHitDamage` (40), `fireballBurnSeconds` (3), `iceWarningTicks` (26), `iceSeconds` (3) |
+| Shield | `[shield]` | `strength` (40 = how much damage it takes), `minimumHits` (4), `brokenForSeconds` (2), `stunnedDamageFactor` (2), `alsoInPhase2` (true) |
+| Fireballs and ice | `[ice_and_fire]` | `onlyFireballsChance` (0.8), `fireballsPerAttack` (1), `fireballHitDamage` (40), `fireballBurnSeconds` (3), `iceWarningTicks` (26), `iceSeconds` (3) |
 | Telekinesis | `[telekinesis]` | `cooldownSeconds` (7), `warningTicks` (22), `slams` (3), `slamDamage` (15), `lastSlamDamage` (50), `escapeDamage` (6) |
 | Lunge | `[lunge]` | `damage` (8), `knockback` (2.4), `mostInARow` (3), `blockThrowChance` (0.5) |
 | Blocks | `[cosmic_blocks]` | `biggestPiece` (3 = 3x3x3), `piecesPerSlam` (5), `slamHitDamage` (40), `slamWarningTicks` (28), `piecesPerThrow` (4), `throwHitDamage` (40) |
@@ -174,7 +179,7 @@ Start the game once with the mod, then open **`config/cosmicwizard-common.toml`*
 | The Cosmic Soul Wizard | `[soul_wizard]` | `enabled` (true), `health` (300), `pauseFactor` (0.6), `barColor` (RED) |
 | **His stone Wizards** | `[soul_wizard]` | `stoneWizards` (4, 8, 16, 32), `atDamagePercent` (0, 50, 75, 95), `stoneWizardHealth` (20) |
 | His Sentinel | `[soul_wizard]` | `buildsSentinels` (true), `sentinelCooldownSeconds` (35), `sentinelHealth` (80), `sentinelFistDamage` (40), `sentinelShockwaveDamage` (20) |
-| **Cosmic Staff** | `[cosmic_staff]` | damage, cooldown and size of every spell, `mostDust` (16) and what every dust adds, `stoneWizards` (8), `maximumStoneWizards` (64), `stoneWizardSeconds` (32), `shieldStrength` (100) |
+| **Cosmic Staff** | `[cosmic_staff]` | damage, cooldown and size of every spell, `maximumDust` (4) and what every dust adds, `shieldSeconds` (5), `keepAfterSlamPercent` (10), `stars` (3), `stepDamageFactor` (2), `stoneWizards` (8), `maximumStoneWizards` (64), `stoneWizardSeconds` (32), `shieldStrength` (100) |
 | Star Portal Core | `[star_portal_core]` | `cooldownSeconds` (10), `durabilityPerPortal` (1, 0 = never wears out), `portalSeconds` (30), `blockedDimensions` (empty) |
 
 Lunge, lightning, portal punch and staff burst do less damage on Easy and more on Hard, like normal mobs. Everything else does exactly the number from the config on every difficulty. Armor helps against all of it.
@@ -209,9 +214,17 @@ Is your computer too slow for 32 stone Wizards? Change `stoneWizards`, for examp
 | `client/` | models, renderers, the golden shield and the menu |
 
 ## Advancements
-- **Strange World** ("Kill the Wizard"): in the normal Minecraft tab. You get it when his very last form dies, The Cosmic Soul Wizard. Everybody within 96 blocks gets it.
+Both are in the normal **Adventure** tab:
+- **Big Mansion?** ("Find the Wizard's Mansion"): walk into his mansion.
+- **Strange World** ("Kill the Wizard"): comes after it, a challenge with **5000 experience points**. You get it when his very last form dies, The Cosmic Soul Wizard. Everybody within 96 blocks gets it.
 
 ## Changes
+**1.9.0**
+- Advancements in the Adventure tab: **Big Mansion?** and after it **Strange World**, now a challenge with 5000 experience points.
+- The Cosmic Staff is weaker: at most 4 Cosmic Dust, a shield for 5 seconds, 6 lightning bolts, one slam per pick up, and every dust adds less.
+- Two new spells: **Star Shower**, and **Star Step** that you unlock with a Star Portal Core in an anvil.
+- All Wizards throw one fireball instead of three. Their broken shield is gone for 2 seconds.
+
 **1.8.1**
 - One advancement in the normal Minecraft tab: **Strange World**, and under it "Kill the Wizard". You get it for the Cosmic Soul Wizard.
 - The game doesn't count the cosmic dust in the middle anymore. It's a surprise.

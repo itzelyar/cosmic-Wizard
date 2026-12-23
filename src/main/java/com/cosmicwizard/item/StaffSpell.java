@@ -14,7 +14,10 @@ public enum StaffSpell {
     LIGHTNING("lightning", 0xFFF27A),
     WIZARDS("wizards", 0xB9B4C8),
     LUNGE("lunge", 0xFFA83C),
-    PICK_UP("pick_up", 0xC79BFF);
+    PICK_UP("pick_up", 0xC79BFF),
+    STARS("stars", 0xFFEB9C),
+    /** Locked until you put a Star Portal Core into the staff. */
+    STEP("step", 0x5AB4FF);
 
     private final String id;
     private final int color;
@@ -34,7 +37,7 @@ public enum StaffSpell {
     /** "5 s, 6 damage" */
     MutableComponent power(int dust) { return Component.translatable("tooltip.cosmicwizard.staff.power." + this.id, StaffPower.show(this, dust)); }
 
-    /** Ticks until it can be used again. The shield only has to rest when it was broken. */
+    /** Ticks until it can be used again. The shield has to rest when it is gone. */
     public int cooldown() {
         return switch (this) {
             case ICE -> Config.ticks(Config.STAFF_ICE_COOLDOWN);
@@ -44,6 +47,8 @@ public enum StaffSpell {
             case WIZARDS -> Config.ticks(Config.STAFF_WIZARD_SECONDS);
             case LUNGE -> Config.ticks(Config.STAFF_LUNGE_COOLDOWN);
             case PICK_UP -> Config.ticks(Config.STAFF_PICK_UP_COOLDOWN);
+            case STARS -> Config.ticks(Config.STAFF_STARS_COOLDOWN);
+            case STEP -> Config.ticks(Config.STAFF_STEP_COOLDOWN);
         };
     }
 

@@ -67,7 +67,9 @@ public final class StaffHud {
         if (player == null || !player.getMainHandItem().is(CosmicWizardMod.COSMIC_STAFF.get()) || !mc.hasControlDown()) return false;
         double delta = event.getDeltaY();
         if (delta == 0.0) return false;
-        int next = StaffSpell.byIndex(selected(player.getMainHandItem()).ordinal() + (delta < 0.0 ? 1 : -1)).ordinal();
+        int step = delta < 0.0 ? 1 : -1;
+        int next = StaffSpell.byIndex(selected(player.getMainHandItem()).ordinal() + step).ordinal();
+        if (!CosmicStaffItem.isUnlocked(player.getMainHandItem(), StaffSpell.byIndex(next))) next = StaffSpell.byIndex(next + step).ordinal(); // still locked: skip it
         Network.sendToServer(new SelectSpellPacket(next));
         player.playSound(SoundEvents.BOOK_PAGE_TURN, 0.6F, 1.4F);
         flashSpell = next;
@@ -112,6 +114,15 @@ public final class StaffHud {
                     gg.fill(SLOT - 1, y - 1, SLOT + 1, y + SLOT + 1, c);
                 }
                 gg.blit(RenderPipelines.GUI_TEXTURED, spell.icon(), 2, y + 2, 0.0F, 0.0F, 16, 16, 16, 16);
+                if (!CosmicStaffItem.isUnlocked(staff, spell)) { // locked: almost black with a little golden lock
+                    gg.fill(1, y + 1, SLOT - 1, y + SLOT - 1, 0xD8101018);
+                    gg.fill(7, y + 5, 13, y + 6, 0xFFB9770F);
+                    gg.fill(7, y + 6, 8, y + 9, 0xFFB9770F);
+                    gg.fill(12, y + 6, 13, y + 9, 0xFFB9770F);
+                    gg.fill(6, y + 9, 14, y + 15, 0xFFFFC83C);
+                    gg.fill(9, y + 11, 11, y + 13, 0xFF3A2A10);
+                    continue;
+                }
                 int dark = Math.round((SLOT - 2) * CosmicStaffItem.cooldownPart(staff, spell, now));
                 if (dark > 0) gg.fill(1, y + SLOT - 1 - dark, SLOT - 1, y + SLOT - 1, 0xB0101018);
             }

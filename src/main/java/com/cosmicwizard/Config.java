@@ -60,7 +60,7 @@ public final class Config {
             .defineInRange("minimumHits", 4, 1, 100);
     public static final ForgeConfigSpec.DoubleValue SHIELD_COOLDOWN = B
             .comment("Seconds until a broken shield comes back. He is stunned for that long (at most 2 seconds)")
-            .defineInRange("comeBackSeconds", 1.0, 0.1, 120.0);
+            .defineInRange("brokenForSeconds", 2.0, 0.1, 120.0);
     public static final ForgeConfigSpec.DoubleValue STUNNED_DAMAGE = B
             .comment("While the shield is broken your hits do this many times their damage (1.0 = normal)")
             .defineInRange("stunnedDamageFactor", 2.0, 1.0, 100.0);
@@ -74,8 +74,8 @@ public final class Config {
             .comment("How often he only throws fireballs, without the ice prison (0.8 = 80%)")
             .defineInRange("onlyFireballsChance", 0.8, 0.0, 1.0);
     public static final ForgeConfigSpec.IntValue FIREBALLS = B
-            .comment("How many fireballs he throws in a row (one more when he is below half health). After the ice prison it is always one")
-            .defineInRange("fireballsInARow", 3, 1, 20);
+            .comment("How many fireballs he throws in one attack (the Wizard, The Cosmic Wizard and The Cosmic Soul Wizard)")
+            .defineInRange("fireballsPerAttack", 1, 1, 20);
     public static final ForgeConfigSpec.DoubleValue FIREBALL_DAMAGE = B
             .comment("Damage of a direct fireball hit (exactly this much on every difficulty, armor still helps). Things next to it take half")
             .defineInRange("fireballHitDamage", 40.0, 0.0, 1000.0);
@@ -359,14 +359,14 @@ public final class Config {
             .comment("Seconds until you can shoot again")
             .defineInRange("fireballCooldownSeconds", 2.0, 0.0, 3600.0);
     public static final ForgeConfigSpec.DoubleValue STAFF_SHIELD_STRENGTH = B
-            .comment("Golden shield: so much damage a new staff blocks until it breaks. If nothing hits it for 4 seconds, it repairs itself")
+            .comment("Golden shield: so much damage it blocks until it breaks. If nothing hits it for 4 seconds, it repairs itself")
             .defineInRange("shieldStrength", 100.0, 1.0, 100000.0);
     public static final ForgeConfigSpec.DoubleValue STAFF_SHIELD_COOLDOWN = B
-            .comment("Seconds until a broken shield is back")
+            .comment("Seconds until you can use it again after it broke, disappeared, or you put it away")
             .defineInRange("shieldCooldownSeconds", 5.0, 0.0, 3600.0);
     public static final ForgeConfigSpec.IntValue STAFF_LIGHTNING_BOLTS = B
-            .comment("Lightning: bolts one after the other")
-            .defineInRange("lightningBolts", 12, 1, 100);
+            .comment("Lightning: bolts in a row")
+            .defineInRange("boltsInARow", 6, 1, 100);
     public static final ForgeConfigSpec.DoubleValue STAFF_LIGHTNING_DAMAGE = B
             .comment("Damage per bolt")
             .defineInRange("lightningDamage", 10.0, 0.0, 1000.0);
@@ -378,7 +378,7 @@ public final class Config {
             .defineInRange("stoneWizards", 8, 1, 64);
     public static final ForgeConfigSpec.IntValue STAFF_WIZARDS_PER_DUST = B
             .comment("Every Cosmic Dust you put into the staff in an anvil calls so many more")
-            .defineInRange("wizardsPerDust", 4, 0, 64);
+            .defineInRange("moreWizardsPerDust", 1, 0, 64);
     public static final ForgeConfigSpec.IntValue STAFF_MOST_WIZARDS = B
             .comment("A staff never calls more than this. Very many of them can make the game slow")
             .defineInRange("maximumStoneWizards", 64, 1, 200);
@@ -403,12 +403,18 @@ public final class Config {
     public static final ForgeConfigSpec.DoubleValue STAFF_WIZARD_DAMAGE = B
             .comment("Damage of their golden bolts")
             .defineInRange("stoneWizardDamage", 10.0, 0.0, 1000.0);
+    public static final ForgeConfigSpec.DoubleValue STAFF_SHIELD_SECONDS = B
+            .comment("Golden shield: it disappears after this many seconds")
+            .defineInRange("shieldSeconds", 5.0, 0.5, 3600.0);
     public static final ForgeConfigSpec.IntValue STAFF_SHIELD_HITS = B
             .comment("It takes at least so many hits to break it. shieldStrength divided by this is the most that one hit can take")
             .defineInRange("shieldHits", 4, 1, 1000);
     public static final ForgeConfigSpec.DoubleValue STAFF_HOLD_SECONDS = B
-            .comment("Pick up: how long you can hold somebody or a block")
+            .comment("Pick up: how long you can hold somebody or a block, then the magic ends")
             .defineInRange("pickUpSeconds", 5.0, 0.5, 600.0);
+    public static final ForgeConfigSpec.DoubleValue STAFF_KEEP_CHANCE = B
+            .comment("How often you still hold it after a slam, in percent. Then the time starts again")
+            .defineInRange("keepAfterSlamPercent", 10.0, 0.0, 100.0);
     public static final ForgeConfigSpec.DoubleValue STAFF_SLAM_DAMAGE = B
             .comment("Damage every time you slam somebody into something. Enemies next to it get half")
             .defineInRange("slamDamage", 15.0, 0.0, 1000.0);
@@ -418,30 +424,51 @@ public final class Config {
     public static final ForgeConfigSpec.DoubleValue STAFF_PICK_UP_COOLDOWN = B
             .comment("Seconds until you can pick up the next one, after you let go")
             .defineInRange("pickUpCooldownSeconds", 4.0, 0.0, 3600.0);
+    public static final ForgeConfigSpec.DoubleValue STAFF_STAR_DAMAGE = B
+            .comment("Star shower: damage of each star")
+            .defineInRange("starDamage", 10.0, 0.0, 1000.0);
+    public static final ForgeConfigSpec.IntValue STAFF_STARS = B
+            .comment("How many stars you shoot")
+            .defineInRange("stars", 3, 1, 40);
+    public static final ForgeConfigSpec.DoubleValue STAFF_STARS_COOLDOWN = B
+            .comment("Seconds until you can use it again")
+            .defineInRange("starCooldownSeconds", 4.0, 0.0, 3600.0);
+    public static final ForgeConfigSpec.DoubleValue STAFF_STEP_RANGE = B
+            .comment("Star step (you unlock it with a Star Portal Core in an anvil): how far away your enemy can be, in blocks")
+            .defineInRange("stepRange", 30.0, 2.0, 100.0);
+    public static final ForgeConfigSpec.DoubleValue STAFF_STEP_SECONDS = B
+            .comment("For this many seconds after it your hits on him do more damage")
+            .defineInRange("stepBonusSeconds", 2.0, 0.0, 60.0);
+    public static final ForgeConfigSpec.DoubleValue STAFF_STEP_FACTOR = B
+            .comment("This many times the normal damage")
+            .defineInRange("stepDamageFactor", 2.0, 1.0, 100.0);
+    public static final ForgeConfigSpec.DoubleValue STAFF_STEP_COOLDOWN = B
+            .comment("Seconds until you can use it again")
+            .defineInRange("stepCooldownSeconds", 8.0, 0.0, 3600.0);
     public static final ForgeConfigSpec.IntValue STAFF_MOST_DUST = B
             .comment("So much Cosmic Dust fits into a staff (in an anvil)")
-            .defineInRange("mostDust", 16, 0, 1000);
+            .defineInRange("maximumDust", 4, 0, 1000);
     public static final ForgeConfigSpec.DoubleValue DUST_ICE_SECONDS = B
             .comment("What every Cosmic Dust adds: seconds in the ice")
-            .defineInRange("iceSecondsPerDust", 2.0, 0.0, 60.0);
-    public static final ForgeConfigSpec.DoubleValue DUST_ICE_DAMAGE = B
-            .comment("Damage of the ice")
-            .defineInRange("iceDamagePerDust", 2.0, 0.0, 1000.0);
+            .defineInRange("moreIceSecondsPerDust", 1.0, 0.0, 60.0);
     public static final ForgeConfigSpec.DoubleValue DUST_FIREBALL_DAMAGE = B
             .comment("Damage of the super fireball")
-            .defineInRange("fireballDamagePerDust", 5.0, 0.0, 1000.0);
-    public static final ForgeConfigSpec.IntValue DUST_SHIELD_HITS = B
-            .comment("Hits until the shield breaks")
-            .defineInRange("shieldHitsPerDust", 1, 0, 1000);
+            .defineInRange("moreFireballDamagePerDust", 1.0, 0.0, 1000.0);
+    public static final ForgeConfigSpec.DoubleValue DUST_SHIELD_SECONDS = B
+            .comment("Seconds until the shield disappears")
+            .defineInRange("moreShieldSecondsPerDust", 1.0, 0.0, 3600.0);
     public static final ForgeConfigSpec.IntValue DUST_LIGHTNING_BOLTS = B
             .comment("Lightning bolts")
-            .defineInRange("lightningBoltsPerDust", 2, 0, 100);
-    public static final ForgeConfigSpec.DoubleValue DUST_LUNGE_BLOCKS = B
-            .comment("Blocks you fly with the lunge")
-            .defineInRange("lungeBlocksPerDust", 10.0, 0.0, 1000.0);
-    public static final ForgeConfigSpec.DoubleValue DUST_HOLD_SECONDS = B
-            .comment("Seconds you can hold what you have picked up")
-            .defineInRange("pickUpSecondsPerDust", 1.0, 0.0, 600.0);
+            .defineInRange("moreBoltsPerDust", 1, 0, 100);
+    public static final ForgeConfigSpec.DoubleValue DUST_LUNGE_PERCENT = B
+            .comment("How much further you fly with the lunge, in percent")
+            .defineInRange("moreLungePercentPerDust", 25.0, 0.0, 1000.0);
+    public static final ForgeConfigSpec.DoubleValue DUST_KEEP_CHANCE = B
+            .comment("Percent more to still hold it after a slam")
+            .defineInRange("moreKeepPercentPerDust", 5.0, 0.0, 100.0);
+    public static final ForgeConfigSpec.IntValue DUST_STARS = B
+            .comment("Stars of the star shower")
+            .defineInRange("moreStarsPerDust", 1, 0, 40);
     static { B.pop(); }
 
     public static final ForgeConfigSpec SPEC = B.build();

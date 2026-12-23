@@ -1,5 +1,5 @@
 {
-  "parent": "minecraft:story/root",
+  "parent": "cosmicwizard:big_mansion",
   "display": {
     "icon": {
       "id": "cosmicwizard:star_portal_core"
@@ -10,7 +10,7 @@
     "description": {
       "translate": "advancement.cosmicwizard.strange_world.description"
     },
-    "frame": "goal"
+    "frame": "challenge"
   },
   "criteria": {
     "beaten": {
@@ -21,5 +21,8 @@
     [
       "beaten"
     ]
-  ]
+  ],
+  "rewards": {
+    "experience": 5000
+  }
 }
