@@ -7,10 +7,10 @@ import net.minecraft.world.phys.Vec3;
 
 /** Gives the advancements from data/cosmicwizard/advancement that the game can't give by itself (trigger "impossible"). */
 public final class ModAdvancements {
-    /** You have beaten The Cosmic Wizard for real, not only the fake death. */
+    /** "Strange World": you have beaten his very last form, The Cosmic Soul Wizard. The advancement only says "Kill the Wizard". */
     public static final String KILL_THE_WIZARD = "kill_the_wizard";
-    /** The name of the only criterion in these files. */
-    private static final String DONE = "done";
+    /** The name of the only criterion in the file. It was "done" in 1.8.0, where the Cosmic Wizard was enough. */
+    private static final String DONE = "beaten";
 
     private ModAdvancements() {}
 

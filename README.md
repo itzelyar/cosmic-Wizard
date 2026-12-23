@@ -209,11 +209,13 @@ Is your computer too slow for 32 stone Wizards? Change `stoneWizards`, for examp
 | `client/` | models, renderers, the golden shield and the menu |
 
 ## Advancements
-The mod has its own page in the advancements screen (press L):
-- **Strange World:** you get it right away.
-- **Kill the Wizard:** beat The Cosmic Wizard for real. Everybody within 96 blocks gets it.
+- **Strange World** ("Kill the Wizard"): in the normal Minecraft tab. You get it when his very last form dies, The Cosmic Soul Wizard. Everybody within 96 blocks gets it.
 
 ## Changes
+**1.8.1**
+- One advancement in the normal Minecraft tab: **Strange World**, and under it "Kill the Wizard". You get it for the Cosmic Soul Wizard.
+- The game doesn't count the cosmic dust in the middle anymore. It's a surprise.
+
 **1.8.0**
 - New advancements: **Strange World** and **Kill the Wizard**.
 

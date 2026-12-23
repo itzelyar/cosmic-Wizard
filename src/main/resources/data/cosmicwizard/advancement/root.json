@@ -1,25 +1,12 @@
 {
-  "display": {
-    "icon": {
-      "id": "cosmicwizard:cosmic_dust"
-    },
-    "title": {
-      "translate": "advancement.cosmicwizard.root.title"
-    },
-    "description": {
-      "translate": "advancement.cosmicwizard.root.description"
-    },
-    "background": "cosmicwizard:gui/advancements/strange_world",
-    "announce_to_chat": false
-  },
   "criteria": {
-    "in_the_world": {
-      "trigger": "minecraft:tick"
+    "never": {
+      "trigger": "minecraft:impossible"
     }
   },
   "requirements": [
     [
-      "in_the_world"
+      "never"
     ]
   ]
 }

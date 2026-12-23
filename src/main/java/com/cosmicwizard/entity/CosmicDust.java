@@ -96,12 +96,11 @@ public class CosmicDust extends Entity {
         this.waitTicks = 0;
     }
 
-    /** A piece has arrived. */
+    /** A piece has arrived. No message about it: what the dust is for is a surprise. */
     void arrive(ServerLevel level) {
         int here = Math.min(this.getPieces(), this.getPiecesHere() + 1);
         this.entityData.set(DATA_HERE, here);
         ModSounds.play(level, this.position().add(0.0, HEIGHT, 0.0), ModSounds.DUST_ARRIVE, 2.0F, 0.6F + 0.6F * here / this.getPieces());
-        this.tell(level, Component.translatable("message.cosmicwizard.dust.arrives", here, this.getPieces()));
     }
 
     // ------------------------------------------------------------------ every tick

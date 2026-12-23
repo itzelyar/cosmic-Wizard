@@ -2,6 +2,7 @@ package com.cosmicwizard.entity;
 
 import com.cosmicwizard.Config;
 import com.cosmicwizard.CosmicWizardMod;
+import com.cosmicwizard.ModAdvancements;
 import com.cosmicwizard.ModSounds;
 import com.cosmicwizard.portal.PortalTravel;
 import net.minecraft.core.particles.BlockParticleOption;
@@ -221,6 +222,7 @@ public class StatueWizard extends StatueMob {
 
     /** You have won: he is dead, and so are all of his stone Wizards. */
     static void celebrate(ServerLevel level, Vec3 place) {
+        ModAdvancements.giveToAllNear(level, place, 96.0, ModAdvancements.KILL_THE_WIZARD); // for you too if you were dead when he died
         for (ServerPlayer player : level.players()) {
             if (player.position().distanceTo(place) > 80.0) continue;
             player.sendOverlayMessage(Component.translatable("message.cosmicwizard.soul.over"));

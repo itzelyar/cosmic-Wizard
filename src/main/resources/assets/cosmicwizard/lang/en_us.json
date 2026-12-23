@@ -22,7 +22,6 @@
   "entity.cosmicwizard.cosmic_dust": "Cosmic Dust",
   "item.cosmicwizard.cosmic_soul_wizard_spawn_egg": "Cosmic Soul Wizard Spawn Egg",
   "item.cosmicwizard.ground_sentinel_spawn_egg": "Ground Sentinel Spawn Egg",
-  "message.cosmicwizard.dust.arrives": "Cosmic dust in the middle of the hall: %1$s of %2$s",
   "message.cosmicwizard.dust.gathers": "The cosmic dust is coming together...",
   "message.cosmicwizard.soul.here": "The Cosmic Soul Wizard is here to destroy you!",
   "message.cosmicwizard.soul.calls": "He calls %s stone Wizards out of the ground!",
@@ -165,8 +164,6 @@
   "tooltip.cosmicwizard.staff.switch": "Hold Ctrl and scroll: another spell",
   "message.cosmicwizard.staff.wait": "%1$s: ready in %2$s s",
   "message.cosmicwizard.staff.still_here": "%s of your stone Wizards are still here",
-  "advancement.cosmicwizard.root.title": "Strange World",
-  "advancement.cosmicwizard.root.description": "Somewhere in this world there is a mansion where a Wizard lives...",
-  "advancement.cosmicwizard.kill_the_wizard.title": "Kill the Wizard",
-  "advancement.cosmicwizard.kill_the_wizard.description": "Beat him. And then beat him again, because he only faked his death"
+  "advancement.cosmicwizard.strange_world.title": "Strange World",
+  "advancement.cosmicwizard.strange_world.description": "Kill the Wizard"
 }
