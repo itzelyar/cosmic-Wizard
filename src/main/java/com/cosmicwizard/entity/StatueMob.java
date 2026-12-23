@@ -33,7 +33,7 @@ import java.util.UUID;
  * A statue that can come to life: the Wizard statues and the Sentinel in his mansion, and the ones that the
  * Cosmic Soul Wizard calls out of the ground.
  *
- *  STATUE  it is only stone. It doesn't move and nothing can hurt it.
+ *  STATUE  it is only stone, like a block: solid, nothing can move it and nothing can hurt it.
  *  WAKING  the energy of the dead Wizard has reached it: it shakes, golden cracks run over the stone.
  *  AWAKE   it fights, but only against players.
  *
@@ -50,6 +50,7 @@ public abstract class StatueMob extends Monster {
     private int wakeLeft;
     private int riseLeft;        // > 0: comes out of the ground
     private double riseStep;
+    private Vec3 place;          // where it stands as long as it is stone
     private UUID circle;         // the circle of cosmic dust in the middle of the mansion that waits for its energy
     private UUID master;         // the Cosmic Soul Wizard who has called it (statues of the mansion have none)
 
@@ -181,9 +182,42 @@ public abstract class StatueMob extends Monster {
         this.setNoGravity(true);
     }
 
+    /** Stone or still waking up, and not on its way out of the ground: nothing in the world moves it from its place. */
+    private boolean isLikeABlock() { return !this.isAwake() && this.riseLeft <= 0; }
+
+    /** Puts it back to where it stands, no matter what has pulled or pushed it: water, pistons, explosions, a fishing rod... */
+    private void stayThere() {
+        if (this.place == null || this.position().distanceTo(this.place) > 1.5) this.place = this.position(); // new here, or moved with /tp
+        else if (this.position().distanceTo(this.place) > 0.0) this.setPos(this.place.x, this.place.y, this.place.z);
+        this.setDeltaMovement(Vec3.ZERO);
+        this.setNoGravity(true);
+        if (this.isPassenger()) this.stopRiding(); // boats and minecarts pick up everybody
+    }
+
+    @Override
+    public void push(double x, double y, double z) {
+        if (this.isAwake()) super.push(x, y, z);
+    }
+
+    /** A statue doesn't push others away. */
+    @Override
+    protected void pushEntities() {
+        if (this.isAwake()) super.pushEntities();
+    }
+
+    /** You can't walk through stone. This has no Override on purpose: the game only knows one of the two, depending on the version. */
+    public boolean canBeCollidedWith(Entity other) {
+        return this.isLikeABlock() && this.isAlive() && (other == null || !CosmicWizard.isCosmic(other));
+    }
+
+    public boolean canBeCollidedWith() { return this.canBeCollidedWith(null); }
+
     @Override
     public void tick() {
+        boolean server = this.level() instanceof ServerLevel;
+        if (server && this.isLikeABlock()) this.stayThere();
         super.tick();
+        if (server && this.isLikeABlock()) this.stayThere();
         if (!this.isAwake()) { // stands as still as a stone
             this.yBodyRot = this.yBodyRotO = this.yHeadRot = this.yHeadRotO = this.getYRot();
             this.setXRot(0.0F);
@@ -225,6 +259,8 @@ public abstract class StatueMob extends Monster {
         if (this.wakeLeft > 0) return;
         this.entityData.set(DATA_STATE, AWAKE);
         this.setInvulnerable(false);
+        this.setNoGravity(false);
+        this.place = null;
         this.setStatuePose(this.restPose());
         Vec3 c = this.getBoundingBox().getCenter();
         double w = this.getBbWidth() * 0.5, h = this.getBbHeight() * 0.4;
@@ -261,6 +297,12 @@ public abstract class StatueMob extends Monster {
     @Override
     protected boolean isImmobile() {
         return super.isImmobile() || !this.isAwake();
+    }
+
+    @Override
+    public void onSyncedDataUpdated(EntityDataAccessor<?> accessor) {
+        super.onSyncedDataUpdated(accessor);
+        if (DATA_STATE.equals(accessor)) this.refreshDimensions(); // the Sentinel is wider when it is awake
     }
 
     // ------------------------------------------------------------------ who fights whom

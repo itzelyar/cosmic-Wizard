@@ -20,9 +20,7 @@ import com.cosmicwizard.item.CosmicStaffItem;
 import com.cosmicwizard.item.StarPortalCoreItem;
 import com.cosmicwizard.network.Network;
 import com.mojang.logging.LogUtils;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.Identifier;
-import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.item.CreativeModeTabs;
@@ -30,11 +28,10 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.SpawnEggItem;
-import net.minecraft.world.item.component.BlocksAttacks;
 import net.minecraftforge.event.AnvilUpdateEvent;
 import net.minecraftforge.event.BuildCreativeModeTabContentsEvent;
 import net.minecraftforge.event.entity.EntityAttributeCreationEvent;
-import net.minecraftforge.event.entity.living.ShieldBlockEvent;
+import net.minecraftforge.event.entity.living.LivingAttackEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.config.ModConfig;
 import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
@@ -44,9 +41,8 @@ import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
 import org.slf4j.Logger;
 
-import java.util.List;
-import java.util.Optional;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 
 /**
  * Cosmic Wizard: a two-phase boss that lives in a mansion, his statues that wake up when he dies, the Cosmic Soul Wizard
@@ -123,7 +119,7 @@ public final class CosmicWizardMod {
     /** The huge statue. The size is for scale 1.0; its scale attribute makes it twice as big. */
     public static final RegistryObject<EntityType<Sentinel>> SENTINEL = ENTITIES.register("sentinel",
             () -> EntityType.Builder.of(Sentinel::new, MobCategory.MONSTER)
-                    .sized(1.7F, 3.1F)
+                    .sized(2.75F, 3.1F) // as wide as its arms
                     .fireImmune()
                     .clientTrackingRange(12)
                     .build(ENTITIES.key("sentinel")));
@@ -139,7 +135,7 @@ public final class CosmicWizardMod {
     /** The Cosmic Soul Wizard builds it out of blocks. Smaller than the real Sentinel, see its scale attribute. */
     public static final RegistryObject<EntityType<GroundSentinel>> GROUND_SENTINEL = ENTITIES.register("ground_sentinel",
             () -> EntityType.Builder.of(GroundSentinel::new, MobCategory.MONSTER)
-                    .sized(1.7F, 3.1F)
+                    .sized(2.75F, 3.1F) // as wide as its arms
                     .fireImmune()
                     .clientTrackingRange(10)
                     .build(ENTITIES.key("ground_sentinel")));
@@ -199,16 +195,7 @@ public final class CosmicWizardMod {
                     .setId(ITEMS.key("cosmic_staff"))
                     .stacksTo(1)
                     .fireResistant()
-                    .rarity(Rarity.EPIC)
-                    // while you hold it up it blocks like a shield, but from all sides
-                    .delayedComponent(DataComponents.BLOCKS_ATTACKS, context -> new BlocksAttacks(
-                            0.0F,
-                            0.0F,
-                            List.of(new BlocksAttacks.DamageReduction(360.0F, Optional.empty(), 0.0F, 1.0F)),
-                            new BlocksAttacks.ItemDamageFunction(3.0F, 1.0F, 1.0F),
-                            Optional.of(context.getOrThrow(DamageTypeTags.BYPASSES_SHIELD)),
-                            Optional.empty(),
-                            Optional.empty()))));
+                    .rarity(Rarity.EPIC)));
 
     /** Dropped by The Cosmic Wizard: opens a star portal to any coordinates in any dimension. */
     public static final RegistryObject<Item> STAR_PORTAL_CORE = ITEMS.register("star_portal_core",
@@ -264,7 +251,7 @@ public final class CosmicWizardMod {
             e.put(GROUND_SENTINEL.get(), GroundSentinel.createAttributes().build());
         });
         AnvilUpdateEvent.BUS.addListener((Consumer<AnvilUpdateEvent>) CosmicStaffItem::onAnvil);
-        ShieldBlockEvent.BUS.addListener((Consumer<ShieldBlockEvent>) StaffMagic::onBlock);
+        LivingAttackEvent.BUS.addListener((Predicate<LivingAttackEvent>) StaffMagic::onAttack);
         BuildCreativeModeTabContentsEvent.BUS.addListener(CosmicWizardMod::addCreative);
 
         // creates config/cosmicwizard-common.toml

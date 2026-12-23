@@ -15,7 +15,9 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Monster;
@@ -59,7 +61,7 @@ public class Sentinel extends StatueMob {
 
     /** Its size: the model is drawn this many times bigger than a normal one. */
     public static final double SIZE = 2.0;
-    static final double WIDTH = 3.4, HEIGHT = 6.2;
+    static final double WIDTH = 5.5, HEIGHT = 6.2;
     public static final int DEATH_TICKS = 64;
     /** So long it stays with its fists in the ground after a slam. */
     private static final int STUCK_TICKS = 30;
@@ -127,6 +129,12 @@ public class Sentinel extends StatueMob {
     @Override
     protected Component getTypeName() {
         return Component.translatable(this.isStatue() ? "entity.cosmicwizard.sentinel.statue" : "entity.cosmicwizard.sentinel");
+    }
+
+    /** Awake: as wide as the model with its arms. As stone it is narrower, or there would be an invisible wall in front of it. */
+    @Override
+    protected EntityDimensions getDefaultDimensions(Pose pose) {
+        return this.entityData == null || this.isAwake() ? super.getDefaultDimensions(pose) : EntityDimensions.scalable(1.7F, 3.1F);
     }
 
     // ------------------------------------------------------------------ what a smaller one does in another way

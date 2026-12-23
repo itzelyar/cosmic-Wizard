@@ -1,7 +1,6 @@
 package com.cosmicwizard.entity;
 
 import com.cosmicwizard.Config;
-import com.cosmicwizard.CosmicWizardMod;
 import com.cosmicwizard.ModSounds;
 import com.cosmicwizard.item.CosmicStaffItem;
 import com.cosmicwizard.item.StaffPower;
@@ -11,6 +10,7 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
@@ -26,7 +26,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.event.entity.living.ShieldBlockEvent;
+import net.minecraftforge.event.entity.living.LivingAttackEvent;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -53,14 +53,16 @@ public final class StaffMagic {
         private final List<Strike> strikes = new ArrayList<>();
         private double shieldDamage;
         private long shieldTime;
-        private boolean lowerShield;
+        private boolean shieldUp;
+        private long lastShieldClick = -100L, lastBlock = -100L, lastHit = -100L;
+        private StaffShield shield;     // what you see of it
         private double lungeLeft;       // blocks
         private int lungeTicks, stuckTicks;
         private Vec3 lungeWay = Vec3.ZERO, lungeLast = Vec3.ZERO;
         private boolean softLanding;
         private final Set<UUID> rammed = new HashSet<>();
         private UUID picked;            // the one he holds in the air, or a block
-        private long pickedUntil, lastPick;
+        private long pickedUntil, lastPick = -100L;
         private int slamTicks;          // > 0: on its way into the ground
         private Vec3 slamTo = Vec3.ZERO;
     }
@@ -76,7 +78,7 @@ public final class StaffMagic {
     /** Can magic from this player hurt it at all? Never himself, his pets, his stone Wizards, or players if PvP is off. */
     static boolean mayHurt(Player player, Entity e) {
         if (!e.isAlive() || e == player || e instanceof ArmorStand) return false;
-        if (e instanceof StatueMob statue && (statue.isStatue() || statue.isFriendOf(player.getUUID()))) return false;
+        if (e instanceof StatueMob statue && (!statue.isAwake() || statue.isFriendOf(player.getUUID()))) return false;
         if (e instanceof Player other) return !other.isSpectator() && !other.isCreative() && player.canHarmPlayer(other);
         return !e.isAlliedTo(player);
     }
@@ -135,8 +137,13 @@ public final class StaffMagic {
             case WIZARDS -> wizards(level, player, StaffPower.wizards(dust));
             case LUNGE -> lunge(level, player, dust);
             case PICK_UP -> pickUp(level, player, dust);
-            case SHIELD -> 0;
+            case SHIELD -> shield(level, player);
         };
+    }
+
+    /** The game clicks again and again (every 4 ticks) while you hold the button. That must not count as a new click. */
+    private static boolean isStillPressed(long now, long lastClick) {
+        return now >= lastClick && now - lastClick <= 5L; // now < lastClick: another world
     }
 
     public static void notReady(ServerPlayer player, StaffSpell spell, long ticks) {
@@ -151,10 +158,7 @@ public final class StaffMagic {
         long now = level.getGameTime();
         if (state == null || state.lastTick == now) return; // two staffs don't make it faster
         state.lastTick = now;
-        if (state.lowerShield) {
-            state.lowerShield = false;
-            if (player.isUsingItem() && player.getUseItem().is(CosmicWizardMod.COSMIC_STAFF.get())) player.stopUsingItem();
-        }
+        if (isShieldUp(player)) showShield(level, player, state); // also after you went through a portal
         tickLunge(level, player, state);
         tickPickUp(level, player, state, now, staff);
         tickLightning(level, player, state, now);
@@ -257,7 +261,7 @@ public final class StaffMagic {
         state.lungeLast = player.position();
         state.softLanding = true;
         state.rammed.clear();
-        raiseShield(level, player); // you ram them with the shield, like he does
+        showShield(level, player, state); // you ram them with the shield, like he does
         ModSounds.play(level, player.position(), ModSounds.LUNGE_CHARGE, 1.0F, 1.5F);
         ModSounds.play(level, player.position(), ModSounds.FLY, 1.4F, 1.0F);
         return StaffSpell.LUNGE.cooldown() + (int) (state.lungeLeft / Config.STAFF_LUNGE_SPEED.get());
@@ -313,7 +317,7 @@ public final class StaffMagic {
     private static int pickUp(ServerLevel level, ServerPlayer player, int dust) {
         State state = state(player);
         long now = level.getGameTime();
-        boolean stillPressed = now - state.lastPick <= 5L; // the game clicks again and again while you hold the button
+        boolean stillPressed = isStillPressed(now, state.lastPick);
         state.lastPick = now;
         if (state.picked != null) {
             if (!stillPressed && state.slamTicks == 0) slam(level, player, state);
@@ -405,35 +409,73 @@ public final class StaffMagic {
 
     // ------------------------------------------------------------------ the golden shield
 
-    /** Like his: it blocks everything from all sides until it has taken too much. */
-    public static void raiseShield(ServerLevel level, ServerPlayer player) {
-        StaffShield.raise(level, player);
+    /** Click: the shield is there and stays. Click again: it is gone. It blocks everything from all sides until it has taken too much. */
+    private static int shield(ServerLevel level, ServerPlayer player) {
+        State state = state(player);
+        long now = level.getGameTime();
+        boolean stillPressed = isStillPressed(now, state.lastShieldClick);
+        state.lastShieldClick = now;
+        if (stillPressed) return 0;
+        if (isShieldUp(player)) {
+            state.shieldUp = false;
+            ModSounds.play(level, player.position(), ModSounds.SHIELD_UP, 0.7F, 0.7F);
+        } else {
+            state.shieldUp = true;
+            showShield(level, player, state);
+        }
+        return 0; // it only has to rest when it was broken
     }
 
-    /** What the shield has taken so far, 0 = new, 1 = broken. It repairs itself in about 8 seconds. */
+    /** Only as long as you hold the staff. If you take something else it is gone, and you have to click again. */
+    static boolean isShieldUp(Player player) {
+        State state = STATES.get(player.getUUID());
+        if (state == null || !state.shieldUp) return false;
+        if (!player.isAlive() || CosmicStaffItem.held(player).isEmpty()) state.shieldUp = false;
+        return state.shieldUp;
+    }
+
+    /** Has he just blocked it, with a normal shield or with the golden one? The Wizard is stunned then. */
+    static boolean isBlocking(LivingEntity e) {
+        if (e.isBlocking()) return true;
+        if (!(e instanceof Player player)) return false;
+        State state = STATES.get(player.getUUID());
+        return state != null && (isShieldUp(player) || e.level().getGameTime() - state.lastBlock <= 1L); // it also counts if this hit has broken it
+    }
+
+    private static void showShield(ServerLevel level, ServerPlayer player, State state) {
+        if (state.shield == null || state.shield.isRemoved() || state.shield.level() != level) state.shield = StaffShield.raise(level, player);
+    }
+
+    /** What the shield has taken so far, 0 = new, 1 = broken. If nothing hits it for 4 seconds, it repairs itself (in about 8 seconds). */
     static float shieldDamage(Player player, long now) {
         State state = state(player);
         double strength = StaffPower.shieldPerHit() * StaffPower.shieldHits(CosmicStaffItem.dust(CosmicStaffItem.held(player)));
-        state.shieldDamage = Math.max(0.0, state.shieldDamage - Math.max(0L, now - state.shieldTime) * strength / 160.0);
+        state.shieldDamage = Math.max(0.0, state.shieldDamage - Math.max(0L, now - Math.max(state.shieldTime, state.lastHit + 80L)) * strength / 160.0);
         state.shieldTime = now;
         return (float) Mth.clamp(state.shieldDamage / strength, 0.0, 1.0);
     }
 
-    /** Forge tells us that the staff has just blocked something. */
-    public static void onBlock(ShieldBlockEvent event) {
-        if (!(event.getEntity() instanceof ServerPlayer player) || !event.getBlockedWith().is(CosmicWizardMod.COSMIC_STAFF.get())
-                || !(player.level() instanceof ServerLevel level)) return;
+    /** Forge asks us before anybody gets hurt. True = the golden shield stops it. */
+    public static boolean onAttack(LivingAttackEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer player) || !(player.level() instanceof ServerLevel level) || player.isCreative() || !isShieldUp(player)) return false;
+        // the same things that go through a normal shield: falling, drowning, hunger, /kill...
+        if (event.getSource().is(DamageTypeTags.BYPASSES_SHIELD) || event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return false;
         long now = level.getGameTime();
-        shieldDamage(player, now);
         State state = state(player);
-        state.shieldDamage += Math.min(event.getBlockedDamage(), StaffPower.shieldPerHit()); // one hit never takes more than its share
+        state.lastBlock = now;
+        if (player.invulnerableTime > 10) return true; // like without a shield: not every tick counts
+        player.invulnerableTime = 20;
+        shieldDamage(player, now);
+        state.lastHit = now;
+        state.shieldDamage += Math.min(event.getAmount(), StaffPower.shieldPerHit()); // one hit never takes more than its share
         boolean broken = shieldDamage(player, now) >= 0.999F;
-        StaffShield.hit(level, player, event.getDamageSource().getEntity(), broken);
-        if (!broken) return;
-        state.shieldDamage = 0.0;
-        ItemStack staff = event.getBlockedWith();
-        CosmicStaffItem.setCooldown(staff, StaffSpell.SHIELD, now, StaffSpell.SHIELD.cooldown());
-        state.lowerShield = true; // not right now, the game is still busy with this hit
+        StaffShield.hit(level, player, state.shield, event.getSource().getEntity(), broken);
+        if (broken) {
+            state.shieldDamage = 0.0;
+            state.shieldUp = false;
+            CosmicStaffItem.setCooldown(CosmicStaffItem.held(player), StaffSpell.SHIELD, now, StaffSpell.SHIELD.cooldown());
+        }
+        return true;
     }
 
     // ------------------------------------------------------------------ the stone Wizards

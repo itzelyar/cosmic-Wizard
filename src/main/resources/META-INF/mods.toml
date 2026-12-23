@@ -4,7 +4,7 @@ license="MIT"
 
 [[mods]]
 modId="cosmicwizard"
-version="1.6.0"
+version="1.7.0"
 displayName="Cosmic Wizard"
 authors="itzelyar"
 description='''A two-phase boss: the Wizard waits in his mansion with a golden magic shield and the cosmic staff. Beat him... and he comes back as The Cosmic Wizard, who punches you through blue star portals and comes after you. When he dies, his energy wakes up the statues of his mansion, even the huge Sentinel. And when they are dead, their dust turns into The Cosmic Soul Wizard, who calls whole armies of stone Wizards. Craft the Cosmic Staff with his dust and use his magic yourself. He drops the Star Portal Core, which opens a star portal to any coordinates in any dimension.'''

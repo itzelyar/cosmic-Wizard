@@ -161,7 +161,7 @@
   "tooltip.cosmicwizard.staff.power.wizards": "%s",
   "tooltip.cosmicwizard.staff.power.lunge": "%s blocks",
   "tooltip.cosmicwizard.staff.power.pick_up": "%s s",
-  "tooltip.cosmicwizard.staff.use": "Right-click: cast the spell (hold it for the shield)",
+  "tooltip.cosmicwizard.staff.use": "Right-click: cast the spell (the shield: click on, click off)",
   "tooltip.cosmicwizard.staff.switch": "Hold Ctrl and scroll: another spell",
   "message.cosmicwizard.staff.wait": "%1$s: ready in %2$s s",
   "message.cosmicwizard.staff.still_here": "%s of your stone Wizards are still here"

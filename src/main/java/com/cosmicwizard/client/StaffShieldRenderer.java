@@ -40,7 +40,7 @@ public class StaffShieldRenderer extends EntityRenderer<StaffShield, StaffShield
         state.shieldPower = shield.getPower();
         state.shieldFlash = Math.max(0.0F, shield.flash - partialTick) / 6.0F;
         state.shieldDirection = shield.direction(owner, partialTick);
-        state.shieldAlpha = mine ? 0.38F : 1.0F;
+        state.shieldAlpha = mine ? 0.2F + 0.35F * state.shieldFlash : 1.0F;
         // the game draws this entity at its own place, but the shield belongs to where the owner is right now
         Vec3 eye = owner.getEyePosition(partialTick).subtract(state.x, state.y, state.z);
         state.shift = eye.add(0.0, mine ? 0.0 : -0.35, 0.0).add(state.shieldDirection.scale(mine ? 1.1 : 0.0));

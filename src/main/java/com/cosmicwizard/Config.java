@@ -359,7 +359,7 @@ public final class Config {
             .comment("Seconds until you can shoot again")
             .defineInRange("fireballCooldownSeconds", 2.0, 0.0, 3600.0);
     public static final ForgeConfigSpec.DoubleValue STAFF_SHIELD_STRENGTH = B
-            .comment("Golden shield: so much damage a new staff blocks until it breaks. It repairs itself in 8 seconds")
+            .comment("Golden shield: so much damage a new staff blocks until it breaks. If nothing hits it for 4 seconds, it repairs itself")
             .defineInRange("shieldStrength", 100.0, 1.0, 100000.0);
     public static final ForgeConfigSpec.DoubleValue STAFF_SHIELD_COOLDOWN = B
             .comment("Seconds until a broken shield is back")

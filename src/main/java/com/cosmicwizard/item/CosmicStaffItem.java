@@ -12,11 +12,9 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.ItemUseAnimation;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.component.TooltipDisplay;
@@ -26,8 +24,8 @@ import net.minecraftforge.event.AnvilUpdateEvent;
 import java.util.function.Consumer;
 
 /**
- * The Cosmic Staff, crafted with the cosmic dust of the Cosmic Soul Wizard. Right-click casts the selected spell, for the
- * golden shield you hold right-click. Hold Ctrl and scroll to pick another spell (client/StaffScroller).
+ * The Cosmic Staff, crafted with the cosmic dust of the Cosmic Soul Wizard. Right-click casts the selected spell. The golden
+ * shield stays until you click it again or take another item, and you can use the other spells behind it. Hold Ctrl and scroll to pick another spell (client/StaffScroller).
  *
  * The selected spell and the cooldowns are saved on the staff itself, so the spell bar on your screen always knows them:
  *   "Spell"  - number of the selected spell
@@ -117,24 +115,12 @@ public class CosmicStaffItem extends Item {
             if (player instanceof ServerPlayer caster) StaffMagic.notReady(caster, spell, cooldownLeft(staff, spell, now));
             return InteractionResult.FAIL;
         }
-        if (spell == StaffSpell.SHIELD) {
-            player.startUsingItem(hand);
-            if (level instanceof ServerLevel server && player instanceof ServerPlayer caster) StaffMagic.raiseShield(server, caster);
-            return InteractionResult.CONSUME;
-        }
         if (level instanceof ServerLevel server && player instanceof ServerPlayer caster) {
             int wait = StaffMagic.cast(server, caster, spell, dust(staff));
             if (wait > 0) setCooldown(staff, spell, now, wait);
         }
         return InteractionResult.SUCCESS;
     }
-
-    /** Only the shield is held. */
-    @Override
-    public int getUseDuration(ItemStack stack, LivingEntity user) { return 72000; }
-
-    @Override
-    public ItemUseAnimation getUseAnimation(ItemStack stack) { return ItemUseAnimation.BLOCK; }
 
     @Override
     public void inventoryTick(ItemStack stack, ServerLevel level, Entity entity, EquipmentSlot slot) {

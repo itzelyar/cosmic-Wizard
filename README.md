@@ -95,7 +95,7 @@ Craft it with what the Cosmic Soul Wizard drops:
 |---|---|---|
 | **Ice Prison** | Freezes every enemy within 3 blocks of the place you look at for 5 seconds (6 damage). They can't do anything: no walking, attacking, shooting, teleporting or exploding. You can hit them through the ice. Bosses can't be frozen. | 6 s |
 | **Super Fireball** | A huge fireball: 40 damage, and 20 for every enemy in the big explosion. It never breaks blocks. | 2 s |
-| **Golden Shield** | **Hold** right-click. Blocks everything from all sides. It breaks after 4 hits, or more if the hits are weak. | 5 s, only if it broke |
+| **Golden Shield** | Click once: the shield is there and stays, and you can **use your other spells** behind it. Click again to put it away. If you take another item it disappears. It blocks everything from all sides and breaks after 4 hits, or more if the hits are weak. If nothing hits it for 4 seconds, it repairs itself. | 5 s, only if it broke |
 | **Lightning Storm** | 12 bolts one after the other, 10 damage each. They follow the place you look at and find enemies near it. | 8 s |
 | **Stone Wizards** | 8 stone Wizards fight for you (40 health, 10 damage). After 32 seconds they disappear. | when all of them are dead or gone |
 | **Lunge** | You fly **50 blocks** where you look (steer with the mouse) and ram every enemy on the way: 15 damage and a big push. Sneak to stop early. You land softly. | 3 s after the flight |
@@ -209,6 +209,11 @@ Is your computer too slow for 32 stone Wizards? Change `stoneWizards`, for examp
 | `client/` | models, renderers, the golden shield and the menu |
 
 ## Changes
+**1.7.0**
+- Golden Shield of the staff: one click and it stays. Use the other spells behind it. It disappears when you take another item.
+- Statues that are still stone behave like blocks: solid, and nothing can push or move them. When they wake up they are normal mobs.
+- The hitbox of the Sentinel is as big as the Sentinel (5.5 blocks wide). The one made of ground blocks too.
+
 **1.6.0**
 - The Cosmic Staff takes up to **16 Cosmic Dust**, and every dust makes **all** spells stronger. Up to 64 stone Wizards.
 - New spell: **Pick Up and Slam**, for mobs, players and blocks.

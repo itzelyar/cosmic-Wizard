@@ -1201,7 +1201,7 @@ public class CosmicWizard extends Monster {
         Vec3 push = Magic.flat(this.dash);
         if (push == Vec3.ZERO) push = Magic.flat(this.getForward());
         boolean hurt = target.hurtServer(level, this.damageSources().mobAttack(this), Config.LUNGE_DAMAGE.get().floatValue());
-        boolean blocked = !hurt && target.isBlocking();
+        boolean blocked = !hurt && StaffMagic.isBlocking(target);
         Magic.knockAway(target, push, Config.LUNGE_KNOCKBACK.get() * (blocked ? 0.4 : 1.0), blocked ? 0.25 : 0.55);
         this.playAt(level, target.position(), blocked ? ModSounds.SHIELD_HIT : ModSounds.LUNGE_HIT, 2.0F, 0.8F);
         Vec3 c = target.getBoundingBox().getCenter();
@@ -1566,7 +1566,7 @@ public class CosmicWizard extends Monster {
         this.punchPause = Config.ticks(Config.PUNCH_COOLDOWN);
 
         boolean hurt = target.hurtServer(level, this.damageSources().mobAttack(this), Config.PUNCH_DAMAGE.get().floatValue());
-        if (!hurt && target.isBlocking()) { // well done: no portal, and he is stunned
+        if (!hurt && StaffMagic.isBlocking(target)) { // well done: no portal, and he is stunned
             this.blocked(level, target, push);
             return;
         }
@@ -1753,7 +1753,7 @@ public class CosmicWizard extends Monster {
         this.setWizardPose(this.fistHits % 2 == 0 ? POSE_FIST_RIGHT : POSE_FIST_LEFT);
         double damage = Config.at(Config.FIST_DAMAGE, this.fistHits, 20.0);
         boolean hurt = Magic.hitAgain(level, target, ModDamage.source(level, ModDamage.FIST, this, this), damage);
-        if (!hurt && target.isBlocking()) { // well done: the combo is over and he is stunned
+        if (!hurt && StaffMagic.isBlocking(target)) { // well done: the combo is over and he is stunned
             this.blocked(level, target, Magic.flat(way));
             return;
         }

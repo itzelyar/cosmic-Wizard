@@ -11,15 +11,14 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * The golden shield in front of a player who holds the Cosmic Staff up. This is only what you see: the blocking itself is
- * done by the game, because the staff counts as a shield while you use it (see CosmicWizardMod, BLOCKS_ATTACKS).
+ * The golden shield in front of a player with the Cosmic Staff. This is only what you see, the blocking itself is in
+ * {@link StaffMagic#onAttack}.
  */
 public class StaffShield extends Entity {
     private static final EntityDataAccessor<Integer> DATA_OWNER = SynchedEntityData.defineId(StaffShield.class, EntityDataSerializers.INT);
@@ -39,29 +38,21 @@ public class StaffShield extends Entity {
         this.noPhysics = true;
     }
 
-    private static StaffShield of(ServerLevel level, Player player) {
-        for (StaffShield shield : level.getEntitiesOfClass(StaffShield.class, player.getBoundingBox().inflate(6.0))) {
-            if (shield.isOwner(player)) return shield;
-        }
-        return null;
-    }
-
-    static void raise(ServerLevel level, ServerPlayer player) {
-        if (of(level, player) != null) return;
+    static StaffShield raise(ServerLevel level, ServerPlayer player) {
         StaffShield shield = new StaffShield(CosmicWizardMod.STAFF_SHIELD.get(), level);
         shield.snapTo(player.getX(), player.getY(), player.getZ(), 0.0F, 0.0F);
         shield.entityData.set(DATA_OWNER, player.getId());
         shield.entityData.set(DATA_POWER, 1.0F - StaffMagic.shieldDamage(player, level.getGameTime()));
         level.addFreshEntity(shield);
         ModSounds.play(level, player.position(), ModSounds.SHIELD_UP, 0.9F, 1.2F);
+        return shield;
     }
 
     /** It has blocked something. */
-    static void hit(ServerLevel level, ServerPlayer player, Entity attacker, boolean broken) {
+    static void hit(ServerLevel level, ServerPlayer player, StaffShield shield, Entity attacker, boolean broken) {
         float power = 1.0F - StaffMagic.shieldDamage(player, level.getGameTime());
         ModSounds.play(level, player.position(), ModSounds.SHIELD_HIT, 1.0F, 0.8F + power * 0.4F);
         if (power < 0.8F) ModSounds.play(level, player.position(), ModSounds.SHIELD_CRACK, 1.2F, 1.3F - power * 0.5F);
-        StaffShield shield = of(level, player);
         if (broken) {
             ModSounds.play(level, player.position(), ModSounds.SHIELD_SHATTER, 1.4F, 0.8F);
             ModSounds.play(level, player.position(), ModSounds.SHIELD_BREAK, 1.6F, 1.2F);
@@ -71,7 +62,7 @@ public class StaffShield extends Entity {
             if (shield != null) shield.discard();
             return;
         }
-        if (shield == null) return;
+        if (shield == null || shield.isRemoved()) return;
         shield.entityData.set(DATA_POWER, power);
         shield.entityData.set(DATA_FOCUS, attacker == null ? -1 : attacker.getId());
         shield.focusTicks = 12;
@@ -83,8 +74,7 @@ public class StaffShield extends Entity {
         super.tick();
         if (this.flash > 0) this.flash--;
         if (!(this.level() instanceof ServerLevel level)) return;
-        if (!(this.getOwner() instanceof ServerPlayer player) || !player.isAlive() || !(StaffMagic.isLunging(player)
-                || player.isUsingItem() && player.getUseItem().is(CosmicWizardMod.COSMIC_STAFF.get()))) {
+        if (!(this.getOwner() instanceof ServerPlayer player) || !player.isAlive() || !(StaffMagic.isShieldUp(player) || StaffMagic.isLunging(player))) {
             this.discard();
             return;
         }
@@ -94,8 +84,6 @@ public class StaffShield extends Entity {
     }
 
     public Entity getOwner() { return this.level().getEntity(this.entityData.get(DATA_OWNER)); }
-
-    private boolean isOwner(Player player) { return this.entityData.get(DATA_OWNER) == player.getId(); }
 
     public float getPower() { return this.entityData.get(DATA_POWER); }
 
