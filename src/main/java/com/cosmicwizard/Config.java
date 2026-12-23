@@ -374,8 +374,23 @@ public final class Config {
             .comment("Seconds until you can use it again")
             .defineInRange("lightningCooldownSeconds", 8.0, 0.0, 3600.0);
     public static final ForgeConfigSpec.IntValue STAFF_WIZARDS = B
-            .comment("How many stone Wizards you call")
+            .comment("How many stone Wizards you call with a new staff")
             .defineInRange("stoneWizards", 8, 1, 64);
+    public static final ForgeConfigSpec.IntValue STAFF_WIZARDS_PER_DUST = B
+            .comment("Every Cosmic Dust you put into the staff in an anvil calls so many more")
+            .defineInRange("wizardsPerDust", 4, 0, 64);
+    public static final ForgeConfigSpec.IntValue STAFF_MOST_WIZARDS = B
+            .comment("A staff never calls more than this. Very many of them can make the game slow")
+            .defineInRange("mostStoneWizards", 40, 1, 200);
+    public static final ForgeConfigSpec.DoubleValue STAFF_LUNGE_DAMAGE = B
+            .comment("Lunge: damage for every enemy you ram")
+            .defineInRange("lungeDamage", 15.0, 0.0, 1000.0);
+    public static final ForgeConfigSpec.DoubleValue STAFF_LUNGE_SPEED = B
+            .comment("How fast you fly (blocks per tick, for 9 ticks)")
+            .defineInRange("lungeSpeed", 1.5, 0.2, 3.0);
+    public static final ForgeConfigSpec.DoubleValue STAFF_LUNGE_COOLDOWN = B
+            .comment("Seconds until you can lunge again")
+            .defineInRange("lungeCooldownSeconds", 3.0, 0.0, 3600.0);
     public static final ForgeConfigSpec.DoubleValue STAFF_WIZARD_SECONDS = B
             .comment("After this many seconds they disappear. You can't call new ones before all of them are dead or gone")
             .defineInRange("stoneWizardSeconds", 32.0, 1.0, 3600.0);

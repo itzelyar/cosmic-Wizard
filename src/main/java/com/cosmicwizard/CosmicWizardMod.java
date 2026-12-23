@@ -31,6 +31,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.SpawnEggItem;
 import net.minecraft.world.item.component.BlocksAttacks;
+import net.minecraftforge.event.AnvilUpdateEvent;
 import net.minecraftforge.event.BuildCreativeModeTabContentsEvent;
 import net.minecraftforge.event.entity.EntityAttributeCreationEvent;
 import net.minecraftforge.event.entity.living.ShieldBlockEvent;
@@ -262,6 +263,7 @@ public final class CosmicWizardMod {
             e.put(SOUL_WIZARD.get(), SoulWizard.createAttributes().build());
             e.put(GROUND_SENTINEL.get(), GroundSentinel.createAttributes().build());
         });
+        AnvilUpdateEvent.BUS.addListener((Consumer<AnvilUpdateEvent>) CosmicStaffItem::onAnvil);
         ShieldBlockEvent.BUS.addListener((Consumer<ShieldBlockEvent>) StaffMagic::onBlock);
         BuildCreativeModeTabContentsEvent.BUS.addListener(CosmicWizardMod::addCreative);
 

@@ -19,6 +19,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.storage.ValueInput;
@@ -30,7 +31,8 @@ import java.util.UUID;
 
 /**
  * A block of ice around its victim. Whoever is inside can't walk or jump until it melts, until the fireball
- * hits it, or until a friend breaks it (3 hits). If the ice catches nobody it is only a burst of spikes.
+ * hits it, or until a friend breaks it (3 hits). A mob inside can't do anything at all: no walking, no attacking, no
+ * shooting, no exploding. If the ice catches nobody it is only a burst of spikes.
  */
 public class IcePrison extends Entity {
     /** How big it is drawn (1 = player). */
@@ -45,6 +47,7 @@ public class IcePrison extends Entity {
     private static final AttributeModifier CANT_MOVE = new AttributeModifier(FROZEN, -1.0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
 
     private UUID victim;
+    private boolean stopped;       // the victim is a mob and we have switched it off
     private int life = 14;
     private int hits;
 
@@ -64,6 +67,10 @@ public class IcePrison extends Entity {
             ice.entityData.set(DATA_FULL, true);
             ice.entityData.set(DATA_SIZE, Math.max(1.0F, Math.max(victim.getBbWidth() / 0.65F, victim.getBbHeight() / 1.85F)));
             victim.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, ticks, 4));
+        }
+        if (victim instanceof Mob mob && !mob.isNoAi()) {
+            mob.setNoAi(true); // it stops in the middle of whatever it is doing. See remove() for the end of it
+            ice.stopped = true;
         }
         level.addFreshEntity(ice);
         ModSounds.play(level, at, ModSounds.ICE_FREEZE, 1.6F, victim == null ? 1.4F : 0.9F);
@@ -93,14 +100,16 @@ public class IcePrison extends Entity {
             return;
         }
         if (this.victim == null) return;
-        if (!(level.getEntity(this.victim) instanceof LivingEntity inside) || !inside.isAlive() || inside.distanceTo(this) > 3.0F) {
+        LivingEntity inside = level.getEntity(this.victim) instanceof LivingEntity e ? e : null;
+        if (inside == null && this.tickCount < 20) return; // the world was just loaded, it will be here in a moment
+        if (inside instanceof Mob mob) this.keepStill(mob);
+        if (inside == null || !inside.isAlive() || inside.distanceTo(this) > 3.0F) {
             this.shatter(level); // teleported away or died
             return;
         }
         // legs frozen: no walking, no jumping
         hold(inside.getAttribute(Attributes.MOVEMENT_SPEED));
         hold(inside.getAttribute(Attributes.JUMP_STRENGTH));
-        if (this.entityData.get(DATA_OPEN) && inside instanceof Mob mob) mob.setTarget(null);
         inside.setTicksFrozen(Math.min(130, Math.max(inside.getTicksFrozen(), 60) + 6)); // frost on the screen, but no freeze damage
         if (inside.position().distanceToSqr(this.position()) > 0.3) {
             inside.teleportTo(this.getX(), this.getY(), this.getZ()); // something pushed them: back into the ice
@@ -109,6 +118,15 @@ public class IcePrison extends Entity {
         if (this.tickCount % 5 == 0) {
             level.sendParticles(ParticleTypes.SNOWFLAKE, getX(), getY() + 1.2, getZ(), 3, 0.5, 0.8, 0.5, 0.01);
         }
+    }
+
+    private void keepStill(Mob mob) {
+        mob.setTarget(null);
+        mob.getNavigation().stop();
+        if (mob instanceof Creeper creeper) creeper.setSwellDir(-1); // it would explode in the ice
+        mob.setDeltaMovement(Vec3.ZERO);
+        // endermen teleport away when something hits them: back into the ice
+        if (mob.isAlive() && mob.distanceTo(this) > 0.5F) mob.teleportTo(this.getX(), this.getY(), this.getZ());
     }
 
     private static void hold(AttributeInstance attribute) {
@@ -134,6 +152,7 @@ public class IcePrison extends Entity {
             free(inside.getAttribute(Attributes.MOVEMENT_SPEED));
             free(inside.getAttribute(Attributes.JUMP_STRENGTH));
             inside.removeEffect(MobEffects.SLOWNESS);
+            if (this.stopped && inside instanceof Mob mob && reason != Entity.RemovalReason.UNLOADED_TO_CHUNK) mob.setNoAi(false);
         }
         super.remove(reason);
     }
@@ -173,11 +192,22 @@ public class IcePrison extends Entity {
 
     @Override
     protected void readAdditionalSaveData(ValueInput in) {
-        this.life = 1; // an ice prison from an old save just melts
+        // the game was closed: the ice stays for one more second, then it lets go of whoever is inside
+        String id = in.getStringOr("Victim", "");
+        this.victim = id.length() == 36 ? UUID.fromString(id) : null;
+        this.stopped = in.getBooleanOr("Stopped", false);
+        this.life = this.victim == null ? 1 : 30;
+        this.entityData.set(DATA_FULL, this.victim != null);
+        this.entityData.set(DATA_OPEN, in.getBooleanOr("Open", false));
+        this.entityData.set(DATA_SIZE, (float) in.getDoubleOr("Size", 1.0));
     }
 
     @Override
     protected void addAdditionalSaveData(ValueOutput out) {
+        out.putString("Victim", this.victim == null ? "" : this.victim.toString());
+        out.putBoolean("Stopped", this.stopped);
+        out.putBoolean("Open", this.entityData.get(DATA_OPEN));
+        out.putDouble("Size", this.getSize());
     }
 
     @Override

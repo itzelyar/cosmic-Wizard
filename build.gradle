@@ -8,7 +8,7 @@ plugins {
     id 'net.minecraftforge.gradle' version '[7.0.17,8)'
 }
 
-version = '1.4.0'
+version = '1.5.0'
 group = 'com.cosmicwizard'
 base.archivesName = 'cosmicwizard-26.2'
 

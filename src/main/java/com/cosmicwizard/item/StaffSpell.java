@@ -6,13 +6,14 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.Identifier;
 
-/** The five spells of the Cosmic Staff, in the order of the spell bar. */
+/** The spells of the Cosmic Staff, in the order of the spell bar. New ones go to the end: the staff saves their numbers. */
 public enum StaffSpell {
     ICE("ice", 0x7FE0FF),
     FIREBALL("fireball", 0xFF7A1E),
     SHIELD("shield", 0xFFC83C),
     LIGHTNING("lightning", 0xFFF27A),
-    WIZARDS("wizards", 0xB9B4C8);
+    WIZARDS("wizards", 0xB9B4C8),
+    LUNGE("lunge", 0xFFA83C);
 
     private final String id;
     private final int color;
@@ -37,6 +38,7 @@ public enum StaffSpell {
             case SHIELD -> Config.ticks(Config.STAFF_SHIELD_COOLDOWN);
             case LIGHTNING -> Config.ticks(Config.STAFF_LIGHTNING_COOLDOWN);
             case WIZARDS -> Config.ticks(Config.STAFF_WIZARD_SECONDS);
+            case LUNGE -> Config.ticks(Config.STAFF_LUNGE_COOLDOWN);
         };
     }
 

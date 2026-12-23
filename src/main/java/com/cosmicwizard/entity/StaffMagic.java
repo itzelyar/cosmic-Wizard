@@ -52,6 +52,10 @@ public final class StaffMagic {
         private double shieldDamage;
         private long shieldTime;
         private boolean lowerShield;
+        private int lungeTicks;
+        private Vec3 lungeWay = Vec3.ZERO;
+        private int softLanding;
+        private final Set<UUID> rammed = new HashSet<>();
     }
 
     private static final Map<UUID, State> STATES = new HashMap<>();
@@ -115,13 +119,14 @@ public final class StaffMagic {
 
     // ------------------------------------------------------------------ casting
 
-    /** Returns how many ticks this spell needs until it is ready again, 0 = nothing happened. */
-    public static int cast(ServerLevel level, ServerPlayer player, StaffSpell spell) {
+    /** staff = the one he uses. Returns how many ticks this spell needs until it is ready again, 0 = nothing happened. */
+    public static int cast(ServerLevel level, ServerPlayer player, StaffSpell spell, ItemStack staff) {
         return switch (spell) {
             case ICE -> ice(level, player);
             case FIREBALL -> fireball(level, player);
             case LIGHTNING -> lightning(player);
-            case WIZARDS -> wizards(level, player);
+            case WIZARDS -> wizards(level, player, CosmicStaffItem.wizards(staff));
+            case LUNGE -> lunge(level, player);
             case SHIELD -> 0;
         };
     }
@@ -142,6 +147,7 @@ public final class StaffMagic {
             state.lowerShield = false;
             if (player.isUsingItem() && player.getUseItem().is(CosmicWizardMod.COSMIC_STAFF.get())) player.stopUsingItem();
         }
+        tickLunge(level, player, state);
         tickLightning(level, player, state, now);
     }
 
@@ -231,6 +237,52 @@ public final class StaffMagic {
         }
     }
 
+    // ------------------------------------------------------------------ the lunge
+
+    private static final int LUNGE_TICKS = 9;
+
+    private static int lunge(ServerLevel level, ServerPlayer player) {
+        State state = state(player);
+        Vec3 look = player.getLookAngle();
+        state.lungeWay = new Vec3(look.x, Mth.clamp(look.y, -0.6, 0.6), look.z).normalize();
+        state.lungeTicks = LUNGE_TICKS;
+        state.softLanding = 50;
+        state.rammed.clear();
+        raiseShield(level, player); // you ram them with the shield, like he does
+        ModSounds.play(level, player.position(), ModSounds.LUNGE_CHARGE, 1.0F, 1.5F);
+        ModSounds.play(level, player.position(), ModSounds.FLY, 1.4F, 1.0F);
+        return StaffSpell.LUNGE.cooldown();
+    }
+
+    static boolean isLunging(Player player) {
+        State state = STATES.get(player.getUUID());
+        return state != null && state.lungeTicks > 0;
+    }
+
+    private static void tickLunge(ServerLevel level, ServerPlayer player, State state) {
+        if (state.softLanding > 0) { // you don't get hurt when you land
+            state.softLanding--;
+            player.resetFallDistance();
+        }
+        if (state.lungeTicks <= 0) return;
+        state.lungeTicks--;
+        boolean over = state.lungeTicks == 0;
+        Vec3 way = state.lungeWay;
+        Magic.drag(player, way.scale(Config.STAFF_LUNGE_SPEED.get() * (over ? 0.25 : 1.0)));
+        Vec3 c = player.getBoundingBox().getCenter();
+        level.sendParticles(Magic.dust(Magic.GOLD, 1.5F), c.x, c.y, c.z, 10, 0.3, 0.5, 0.3, 0.0);
+        level.sendParticles(ParticleTypes.END_ROD, c.x, c.y, c.z, 2, 0.2, 0.4, 0.2, 0.01);
+        AABB path = player.getBoundingBox().inflate(0.9, 0.5, 0.9).expandTowards(way.scale(Config.STAFF_LUNGE_SPEED.get()));
+        for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, path, e -> isFoe(player, e))) {
+            if (!state.rammed.add(e.getUUID())) continue; // everybody only once
+            Magic.hitAgain(level, e, player.damageSources().playerAttack(player), Config.STAFF_LUNGE_DAMAGE.get());
+            if (e.canUsePortal(true) || e instanceof StatueWizard) Magic.knockAway(e, Magic.flat(e.position().subtract(player.position()).add(way)), 1.5, 0.45); // bosses stay where they are
+            Vec3 at = e.getBoundingBox().getCenter();
+            ModSounds.play(level, at, ModSounds.LUNGE_HIT, 1.4F, 1.0F);
+            level.sendParticles(ParticleTypes.EXPLOSION, at.x, at.y, at.z, 1, 0.0, 0.0, 0.0, 0.0);
+        }
+    }
+
     // ------------------------------------------------------------------ the golden shield
 
     /** Like his: it blocks everything from all sides until it has taken too much. */
@@ -276,7 +328,7 @@ public final class StaffMagic {
         return all.size();
     }
 
-    private static int wizards(ServerLevel level, ServerPlayer player) {
+    private static int wizards(ServerLevel level, ServerPlayer player, int count) {
         int here = friends(player);
         if (here > 0) { // another staff has called them
             player.sendOverlayMessage(Component.translatable("message.cosmicwizard.staff.still_here", here));
@@ -284,8 +336,8 @@ public final class StaffMagic {
         }
         int ticks = StaffSpell.WIZARDS.cooldown() + StatueWizard.ARRIVE_TICKS;
         Vec3 middle = Magic.floorUnder(level, player.position()), from = tip(player);
-        for (int i = 0; i < Config.STAFF_WIZARDS.get(); i++) {
-            StatueWizard wizard = StatueWizard.callFriend(level, StatueWizard.findSpot(level, middle, 2.0, 7.0), player, ticks);
+        for (int i = 0; i < count; i++) {
+            StatueWizard wizard = StatueWizard.callFriend(level, StatueWizard.findSpot(level, middle, 2.0, 6.0 + count * 0.12), player, ticks);
             CosmicEnergy.send(level, from, wizard, 22 + i % 4 * 2, 6);
         }
         for (double r = 1.0; r < 7.0; r += 1.5) Magic.ring(level, middle, r, Magic.dust(Magic.GOLD, 1.5F), (int) (12.0 + r * 8.0));

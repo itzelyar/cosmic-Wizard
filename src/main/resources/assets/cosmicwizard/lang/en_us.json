@@ -150,6 +150,8 @@
   "spell.cosmicwizard.shield": "Golden Shield",
   "spell.cosmicwizard.lightning": "Lightning Storm",
   "spell.cosmicwizard.wizards": "Stone Wizards",
+  "spell.cosmicwizard.lunge": "Lunge",
+  "tooltip.cosmicwizard.staff.dust": "Cosmic Dust in an anvil: +%s stone Wizards",
   "tooltip.cosmicwizard.staff.use": "Right-click: cast the spell (hold it for the shield)",
   "tooltip.cosmicwizard.staff.switch": "Hold Ctrl and scroll: another spell",
   "message.cosmicwizard.staff.wait": "%1$s: ready in %2$s s",

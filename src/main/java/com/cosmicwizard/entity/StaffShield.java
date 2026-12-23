@@ -83,8 +83,8 @@ public class StaffShield extends Entity {
         super.tick();
         if (this.flash > 0) this.flash--;
         if (!(this.level() instanceof ServerLevel level)) return;
-        if (!(this.getOwner() instanceof ServerPlayer player) || !player.isAlive() || !player.isUsingItem()
-                || !player.getUseItem().is(CosmicWizardMod.COSMIC_STAFF.get())) {
+        if (!(this.getOwner() instanceof ServerPlayer player) || !player.isAlive() || !(StaffMagic.isLunging(player)
+                || player.isUsingItem() && player.getUseItem().is(CosmicWizardMod.COSMIC_STAFF.get()))) {
             this.discard();
             return;
         }
