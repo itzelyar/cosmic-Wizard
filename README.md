@@ -95,12 +95,23 @@ Craft it with what the Cosmic Soul Wizard drops:
 |---|---|---|
 | **Ice Prison** | Freezes every enemy within 3 blocks of the place you look at for 5 seconds (6 damage). They can't do anything: no walking, attacking, shooting, teleporting or exploding. You can hit them through the ice. Bosses can't be frozen. | 6 s |
 | **Super Fireball** | A huge fireball: 40 damage, and 20 for every enemy in the big explosion. It never breaks blocks. | 2 s |
-| **Golden Shield** | **Hold** right-click. Blocks everything from all sides. After 100 damage it breaks. | 5 s, only if it broke |
+| **Golden Shield** | **Hold** right-click. Blocks everything from all sides. It breaks after 4 hits, or more if the hits are weak. | 5 s, only if it broke |
 | **Lightning Storm** | 12 bolts one after the other, 10 damage each. They follow the place you look at and find enemies near it. | 8 s |
 | **Stone Wizards** | 8 stone Wizards fight for you (40 health, 10 damage). After 32 seconds they disappear. | when all of them are dead or gone |
-| **Lunge** | You fly about 13 blocks where you look and ram every enemy on the way with the shield: 15 damage and a big push. You land softly. | 3 s |
+| **Lunge** | You fly **50 blocks** where you look (steer with the mouse) and ram every enemy on the way: 15 damage and a big push. Sneak to stop early. You land softly. | 3 s after the flight |
+| **Pick Up and Slam** | Look at a mob, a player or a block and right-click: you hold it in the air for **5 seconds**. Right-click again to **slam** it where you look. Mobs and players: 15 damage per slam, they come back up and you can slam them again. Blocks (copies): 40 damage. Bosses are too strong. | 4 s after you let go |
 
-**More stone Wizards:** put the staff and **Cosmic Dust** into an **anvil**. Every dust gives you **4 more**, up to 40, and costs 1 level.
+**Make it stronger:** put the staff and **Cosmic Dust** into an **anvil**, up to **16** dust, 1 level each. Every dust makes all spells better:
+
+| Spell | Per dust | With 16 dust |
+|---|---|---|
+| Ice Prison | +2 seconds, +2 damage | 37 s, 38 damage |
+| Super Fireball | +5 damage | 120 damage |
+| Golden Shield | +1 hit | 20 hits |
+| Lightning Storm | +2 bolts | 44 bolts |
+| Stone Wizards | +4 | 64 (the maximum, with 14 dust) |
+| Lunge | +10 blocks | 210 blocks |
+| Pick Up and Slam | +1 second | 21 s |
 
 Your magic never hurts you, your pets or your own stone Wizards, and explosions leave villagers and animals alone. It works against The Wizard and all the others too. If your shield blocks his fists, he is stunned.
 
@@ -163,7 +174,7 @@ Start the game once with the mod, then open **`config/cosmicwizard-common.toml`*
 | The Cosmic Soul Wizard | `[soul_wizard]` | `enabled` (true), `health` (300), `pauseFactor` (0.6), `barColor` (RED) |
 | **His stone Wizards** | `[soul_wizard]` | `stoneWizards` (4, 8, 16, 32), `atDamagePercent` (0, 50, 75, 95), `stoneWizardHealth` (20) |
 | His Sentinel | `[soul_wizard]` | `buildsSentinels` (true), `sentinelCooldownSeconds` (35), `sentinelHealth` (80), `sentinelFistDamage` (40), `sentinelShockwaveDamage` (20) |
-| **Cosmic Staff** | `[cosmic_staff]` | damage, cooldown and size of every spell, `stoneWizards` (8), `wizardsPerDust` (4), `mostStoneWizards` (40), `stoneWizardSeconds` (32), `shieldStrength` (100) |
+| **Cosmic Staff** | `[cosmic_staff]` | damage, cooldown and size of every spell, `mostDust` (16) and what every dust adds, `stoneWizards` (8), `maximumStoneWizards` (64), `stoneWizardSeconds` (32), `shieldStrength` (100) |
 | Star Portal Core | `[star_portal_core]` | `cooldownSeconds` (10), `durabilityPerPortal` (1, 0 = never wears out), `portalSeconds` (30), `blockedDimensions` (empty) |
 
 Lunge, lightning, portal punch and staff burst do less damage on Easy and more on Hard, like normal mobs. Everything else does exactly the number from the config on every difficulty. Armor helps against all of it.
@@ -190,7 +201,7 @@ Is your computer too slow for 32 stone Wizards? Change `stoneWizards`, for examp
 | `entity/Magic` | small tools they all share, and the golden colors |
 | `entity/StarPortal`, `portal/PortalTravel` | the star portals, safe landing, destinations |
 | `entity/IcePrison`, `CosmicFireball`, `CosmicBlock`, `StarBolt` | what he conjures |
-| `item/CosmicStaffItem`, `StaffSpell` | the staff: selected spell and cooldowns |
+| `item/CosmicStaffItem`, `StaffSpell`, `StaffPower` | the staff: selected spell, cooldowns, and how strong it is with Cosmic Dust |
 | `entity/StaffMagic`, `StaffShield` | what the spells of the staff do |
 | `client/StaffHud` | the spell bar, Ctrl + scroll |
 | `item/StarPortalCoreItem` | the item and all the checks on the server |
@@ -198,6 +209,11 @@ Is your computer too slow for 32 stone Wizards? Change `stoneWizards`, for examp
 | `client/` | models, renderers, the golden shield and the menu |
 
 ## Changes
+**1.6.0**
+- The Cosmic Staff takes up to **16 Cosmic Dust**, and every dust makes **all** spells stronger. Up to 64 stone Wizards.
+- New spell: **Pick Up and Slam**, for mobs, players and blocks.
+- The lunge is 50 blocks long now (210 with 16 dust), and you can steer it.
+
 **1.5.0**
 - Cosmic Staff + Cosmic Dust in an anvil: 4 more stone Wizards per dust, up to 40.
 - New spell for the staff: **Lunge**.

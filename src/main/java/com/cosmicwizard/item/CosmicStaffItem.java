@@ -85,25 +85,17 @@ public class CosmicStaffItem extends Item {
         });
     }
 
-    // ------------------------------------------------------------------ Cosmic Dust in an anvil: more stone Wizards
+    // ------------------------------------------------------------------ Cosmic Dust in an anvil: every spell gets stronger
 
-    private static int dust(ItemStack staff) { return Math.max(0, data(staff).getIntOr("Dust", 0)); }
+    /** How much Cosmic Dust is in this staff. */
+    public static int dust(ItemStack staff) { return Math.max(0, Math.min(Config.STAFF_MOST_DUST.get(), data(staff).getIntOr("Dust", 0))); }
 
-    private static int wizardsWith(int dust) {
-        int first = Config.STAFF_WIZARDS.get();
-        return Math.max(first, Math.min(Config.STAFF_MOST_WIZARDS.get(), first + dust * Config.STAFF_WIZARDS_PER_DUST.get()));
-    }
-
-    /** How many stone Wizards this staff calls. */
-    public static int wizards(ItemStack staff) { return wizardsWith(dust(staff)); }
-
-    /** Staff (left) + Cosmic Dust (right). Takes as much dust from the pile as still makes a difference. */
+    /** Staff (left) + Cosmic Dust (right). Takes as much dust from the pile as still fits in. */
     public static void onAnvil(AnvilUpdateEvent event) {
         ItemStack left = event.getLeft(), right = event.getRight();
         if (!left.is(CosmicWizardMod.COSMIC_STAFF.get()) || !right.is(CosmicWizardMod.COSMIC_DUST_ITEM.get())) return;
-        int had = dust(left), used = 0;
-        while (used < right.getCount() && wizardsWith(had + used + 1) > wizardsWith(had + used)) used++;
-        if (used == 0) return; // it can't get any stronger
+        int had = dust(left), used = Math.min(right.getCount(), Config.STAFF_MOST_DUST.get() - had);
+        if (used <= 0) return; // it is full
         int now = had + used;
         ItemStack out = left.copy();
         CustomData.update(DataComponents.CUSTOM_DATA, out, tag -> tag.putInt("Dust", now));
@@ -131,7 +123,7 @@ public class CosmicStaffItem extends Item {
             return InteractionResult.CONSUME;
         }
         if (level instanceof ServerLevel server && player instanceof ServerPlayer caster) {
-            int wait = StaffMagic.cast(server, caster, spell, staff);
+            int wait = StaffMagic.cast(server, caster, spell, dust(staff));
             if (wait > 0) setCooldown(staff, spell, now, wait);
         }
         return InteractionResult.SUCCESS;
@@ -148,7 +140,7 @@ public class CosmicStaffItem extends Item {
     public void inventoryTick(ItemStack stack, ServerLevel level, Entity entity, EquipmentSlot slot) {
         super.inventoryTick(stack, level, entity, slot);
         if (!(entity instanceof ServerPlayer player)) return;
-        StaffMagic.tick(level, player);
+        StaffMagic.tick(level, player, stack);
         // all of them are dead before the time is over: you can call new ones right away
         if (player.tickCount % 10 == 0 && cooldownLeft(stack, StaffSpell.WIZARDS, level.getGameTime()) > 0L && StaffMagic.friends(player) == 0) {
             setCooldown(stack, StaffSpell.WIZARDS, level.getGameTime(), 0);
@@ -167,12 +159,11 @@ public class CosmicStaffItem extends Item {
         tooltip.accept(Component.translatable("tooltip.cosmicwizard.staff.use").withStyle(s -> s.withColor(0xAAAAAA)));
         tooltip.accept(Component.translatable("tooltip.cosmicwizard.staff.switch").withStyle(s -> s.withColor(0xFFC83C)));
         StaffSpell selected = selected(stack);
+        int dust = dust(stack);
         for (StaffSpell spell : StaffSpell.values()) {
-            Component more = spell == StaffSpell.WIZARDS ? Component.literal(" x" + wizards(stack)) : Component.empty();
-            tooltip.accept(Component.literal(spell == selected ? " > " : "   ").append(spell.displayName()).append(more).withStyle(s -> s.withColor(spell.color())));
+            tooltip.accept(Component.literal(spell == selected ? " > " : "   ").append(spell.displayName()).append(Component.literal(": ")).append(spell.power(dust))
+                    .withStyle(s -> s.withColor(spell.color())));
         }
-        if (wizards(stack) < Config.STAFF_MOST_WIZARDS.get()) {
-            tooltip.accept(Component.translatable("tooltip.cosmicwizard.staff.dust", Config.STAFF_WIZARDS_PER_DUST.get()).withStyle(s -> s.withColor(0xAAAAAA)));
-        }
+        tooltip.accept(Component.translatable("tooltip.cosmicwizard.staff.dust", dust, Config.STAFF_MOST_DUST.get()).withStyle(s -> s.withColor(0xFFEBB0)));
     }
 }

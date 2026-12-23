@@ -120,10 +120,15 @@ public class IcePrison extends Entity {
         }
     }
 
-    private void keepStill(Mob mob) {
+    /** It forgets whatever it wanted to do. */
+    static void calm(Mob mob) {
         mob.setTarget(null);
         mob.getNavigation().stop();
-        if (mob instanceof Creeper creeper) creeper.setSwellDir(-1); // it would explode in the ice
+        if (mob instanceof Creeper creeper) creeper.setSwellDir(-1); // or it would explode
+    }
+
+    private void keepStill(Mob mob) {
+        calm(mob);
         mob.setDeltaMovement(Vec3.ZERO);
         // endermen teleport away when something hits them: back into the ice
         if (mob.isAlive() && mob.distanceTo(this) > 0.5F) mob.teleportTo(this.getX(), this.getY(), this.getZ());

@@ -13,7 +13,8 @@ public enum StaffSpell {
     SHIELD("shield", 0xFFC83C),
     LIGHTNING("lightning", 0xFFF27A),
     WIZARDS("wizards", 0xB9B4C8),
-    LUNGE("lunge", 0xFFA83C);
+    LUNGE("lunge", 0xFFA83C),
+    PICK_UP("pick_up", 0xC79BFF);
 
     private final String id;
     private final int color;
@@ -30,6 +31,9 @@ public enum StaffSpell {
 
     public MutableComponent displayName() { return Component.translatable("spell.cosmicwizard." + this.id); }
 
+    /** "5 s, 6 damage" */
+    MutableComponent power(int dust) { return Component.translatable("tooltip.cosmicwizard.staff.power." + this.id, StaffPower.show(this, dust)); }
+
     /** Ticks until it can be used again. The shield only has to rest when it was broken. */
     public int cooldown() {
         return switch (this) {
@@ -39,6 +43,7 @@ public enum StaffSpell {
             case LIGHTNING -> Config.ticks(Config.STAFF_LIGHTNING_COOLDOWN);
             case WIZARDS -> Config.ticks(Config.STAFF_WIZARD_SECONDS);
             case LUNGE -> Config.ticks(Config.STAFF_LUNGE_COOLDOWN);
+            case PICK_UP -> Config.ticks(Config.STAFF_PICK_UP_COOLDOWN);
         };
     }
 

@@ -17,6 +17,7 @@ import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.ThrowableProjectile;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
@@ -49,6 +50,7 @@ public class CosmicBlock extends ThrowableProjectile {
     private float damage;
     private boolean everyHitCounts;
     private int flyingTicks;
+    private int keepUntil;           // > 0: a player carries it, see carry
     private BlockState[] cells;
 
     public CosmicBlock(EntityType<? extends CosmicBlock> type, Level level) {
@@ -137,6 +139,25 @@ public class CosmicBlock extends ThrowableProjectile {
 
     // ------------------------------------------------------------------ flying and hitting
 
+    /** A player with the Cosmic Staff picks up a copy of this block. He has to call {@link #carry} every tick, or it falls apart. */
+    static CosmicBlock pickUp(ServerLevel level, LivingEntity player, BlockPos pos, float damage) {
+        CosmicBlock block = create(level, player, new Vec3(pos.getX() + 0.5, pos.getY() + 1.0, pos.getZ() + 0.5), 1, damage);
+        block.everyHitCounts = true;
+        block.setPos(pos.getX() + 0.5, pos.getY() + 0.05, pos.getZ() + 0.5);
+        block.keepUntil = 10;
+        level.addFreshEntity(block);
+        return block;
+    }
+
+    void carry(Vec3 speed) {
+        this.setDeltaMovement(speed);
+        this.keepUntil = this.tickCount + 10;
+    }
+
+    private boolean isForgotten() {
+        return !this.isFlying() && this.tickCount > (this.keepUntil > 0 ? this.keepUntil : 240);
+    }
+
     /** Off it goes. */
     public void launch(Vec3 at, float speed) {
         if (this.isRemoved() || this.isFlying()) return;
@@ -165,7 +186,7 @@ public class CosmicBlock extends ThrowableProjectile {
         }
         if (this.level() instanceof ServerLevel level) {
             // nobody launched it, or it flew into nothing
-            if (this.flyingTicks > 60 || (!this.isFlying() && this.tickCount > 240)) this.shatter(level);
+            if (this.flyingTicks > 60 || this.isForgotten()) this.shatter(level);
             return;
         }
         for (int i = 0; i < 1 + this.getSize(); i++) {
@@ -177,7 +198,8 @@ public class CosmicBlock extends ThrowableProjectile {
     /** Checks the way of this tick in small steps: does it hit somebody, or does its middle hit a block? */
     private boolean crashes(ServerLevel level, Vec3 v) {
         AABB box = this.getBoundingBox();
-        List<LivingEntity> around = level.getEntitiesOfClass(LivingEntity.class, box.expandTowards(v).inflate(1.0), CosmicWizard::canHit);
+        List<LivingEntity> around = level.getEntitiesOfClass(LivingEntity.class, box.expandTowards(v).inflate(1.0),
+                e -> this.getOwner() instanceof Player player ? StaffMagic.mayHurt(player, e) : CosmicWizard.canHit(e));
         int steps = Math.max(1, (int) Math.ceil(v.length() / 0.4));
         for (int i = 1; i <= steps; i++) {
             Vec3 way = v.scale(i / (double) steps);

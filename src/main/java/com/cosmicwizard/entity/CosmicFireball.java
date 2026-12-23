@@ -27,6 +27,8 @@ public class CosmicFireball extends ThrowableProjectile {
     /** How big it is drawn (1 = his normal fireball). */
     private static final EntityDataAccessor<Float> DATA_SIZE = SynchedEntityData.defineId(CosmicFireball.class, EntityDataSerializers.FLOAT);
     private static final float SUPER_SIZE = 1.8F;
+    /** Only for the super fireball of a player. */
+    private float superDamage = 40.0F;
 
     public CosmicFireball(EntityType<? extends CosmicFireball> type, Level level) {
         super(type, level);
@@ -42,10 +44,11 @@ public class CosmicFireball extends ThrowableProjectile {
     }
 
     /** The super fireball of the Cosmic Staff: one big ball with a big explosion. */
-    static void shootSuper(ServerLevel level, ServerPlayer owner, Vec3 from, Vec3 direction) {
+    static void shootSuper(ServerLevel level, ServerPlayer owner, Vec3 from, Vec3 direction, float damage) {
         CosmicFireball ball = new CosmicFireball(CosmicWizardMod.COSMIC_FIREBALL.get(), level);
         ball.setOwner(owner);
         ball.entityData.set(DATA_SIZE, SUPER_SIZE);
+        ball.superDamage = damage;
         ball.setPos(from.x, from.y - ball.getBbHeight() * 0.5, from.z);
         ball.shoot(direction.x, direction.y, direction.z, 1.6F, 0.0F);
         level.addFreshEntity(ball);
@@ -91,7 +94,7 @@ public class CosmicFireball extends ThrowableProjectile {
         if (!(this.level() instanceof ServerLevel level) || this.isRemoved()) return;
         Entity direct = result instanceof EntityHitResult hit ? hit.getEntity() : null;
         Player player = this.getOwner() instanceof Player p ? p : null; // from the Cosmic Staff
-        float damage = (player == null ? Config.FIREBALL_DAMAGE : Config.STAFF_FIREBALL_DAMAGE).get().floatValue();
+        float damage = player == null ? Config.FIREBALL_DAMAGE.get().floatValue() : this.superDamage;
         double radius = player == null ? BLAST_RADIUS : Config.STAFF_FIREBALL_RADIUS.get();
         if (direct != null) this.burn(level, direct, damage);
 
