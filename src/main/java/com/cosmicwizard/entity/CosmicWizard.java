@@ -2,6 +2,7 @@ package com.cosmicwizard.entity;
 
 import com.cosmicwizard.Config;
 import com.cosmicwizard.CosmicWizardMod;
+import com.cosmicwizard.ModAdvancements;
 import com.cosmicwizard.ModDamage;
 import com.cosmicwizard.ModSounds;
 import com.cosmicwizard.portal.PortalTravel;
@@ -2043,6 +2044,7 @@ public class CosmicWizard extends Monster {
             level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, c.x, c.y, c.z, 1, 0.0, 0.0, 0.0, 0.0);
             level.sendParticles(ParticleTypes.END_ROD, c.x, c.y, c.z, 200, 0.2, 0.2, 0.2, 0.5);
             this.sound(ModSounds.TRANSFORM, 3.0F, 1.4F);
+            if (this.flies() && !this.isSoul()) ModAdvancements.giveToAllNear(level, c, 96.0, ModAdvancements.KILL_THE_WIZARD);
             boolean away = this.isAwayFromHome(level);
             if (this.finale) Finale.begin(level, c, away || this.origin == null ? Magic.floorUnder(level, this.position()) : this.origin);
             if (away) this.openWayHome(level); // a star back to his mansion, for you

@@ -1,0 +1,25 @@
+{
+  "parent": "cosmicwizard:root",
+  "display": {
+    "icon": {
+      "id": "cosmicwizard:star_portal_core"
+    },
+    "title": {
+      "translate": "advancement.cosmicwizard.kill_the_wizard.title"
+    },
+    "description": {
+      "translate": "advancement.cosmicwizard.kill_the_wizard.description"
+    },
+    "frame": "goal"
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ]
+}

@@ -164,5 +164,9 @@
   "tooltip.cosmicwizard.staff.use": "Right-click: cast the spell (the shield: click on, click off)",
   "tooltip.cosmicwizard.staff.switch": "Hold Ctrl and scroll: another spell",
   "message.cosmicwizard.staff.wait": "%1$s: ready in %2$s s",
-  "message.cosmicwizard.staff.still_here": "%s of your stone Wizards are still here"
+  "message.cosmicwizard.staff.still_here": "%s of your stone Wizards are still here",
+  "advancement.cosmicwizard.root.title": "Strange World",
+  "advancement.cosmicwizard.root.description": "Somewhere in this world there is a mansion where a Wizard lives...",
+  "advancement.cosmicwizard.kill_the_wizard.title": "Kill the Wizard",
+  "advancement.cosmicwizard.kill_the_wizard.description": "Beat him. And then beat him again, because he only faked his death"
 }

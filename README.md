@@ -208,7 +208,15 @@ Is your computer too slow for 32 stone Wizards? Change `stoneWizards`, for examp
 | `network/` | the three packets (`SimpleChannel`) between the menu and the server |
 | `client/` | models, renderers, the golden shield and the menu |
 
+## Advancements
+The mod has its own page in the advancements screen (press L):
+- **Strange World:** you get it right away.
+- **Kill the Wizard:** beat The Cosmic Wizard for real. Everybody within 96 blocks gets it.
+
 ## Changes
+**1.8.0**
+- New advancements: **Strange World** and **Kill the Wizard**.
+
 **1.7.0**
 - Golden Shield of the staff: one click and it stays. Use the other spells behind it. It disappears when you take another item.
 - Statues that are still stone behave like blocks: solid, and nothing can push or move them. When they wake up they are normal mobs.
