@@ -9,7 +9,7 @@ import net.minecraft.world.entity.Entity;
 
 /**
  * Our own kinds of damage, each with its own death message. The files are in data/cosmicwizard/damage_type.
- * Wall slam and star have "scaling": "never": they do the same damage on every difficulty.
+ * All of them have "scaling": "never": they do the same damage on every difficulty. Armor still helps.
  */
 public final class ModDamage {
     private ModDamage() {}
@@ -17,6 +17,12 @@ public final class ModDamage {
     public static final ResourceKey<DamageType> WALL_SLAM = key("wall_slam");
     public static final ResourceKey<DamageType> STAR = key("star");
     public static final ResourceKey<DamageType> COSMIC_BLOCK = key("cosmic_block");
+    public static final ResourceKey<DamageType> FIREBALL = key("fireball");
+    public static final ResourceKey<DamageType> FIST = key("fist");
+    public static final ResourceKey<DamageType> STAB = key("stab");
+    public static final ResourceKey<DamageType> GOLDEN_BOLT = key("golden_bolt");
+    public static final ResourceKey<DamageType> SHOCKWAVE = key("shockwave");
+    public static final ResourceKey<DamageType> SENTINEL_FIST = key("sentinel_fist");
 
     private static ResourceKey<DamageType> key(String name) {
         return ResourceKey.create(Registries.DAMAGE_TYPE, CosmicWizardMod.id(name));

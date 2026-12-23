@@ -30,9 +30,12 @@ import net.minecraft.world.level.portal.TeleportTransition;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.ArrayDeque;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /** Everything about travelling through star portals: who may travel, where you land safely, and the teleport itself. */
@@ -134,18 +137,16 @@ public final class PortalTravel {
     public record Plan(ServerLevel level, int x, int z, int nearY) {}
 
     /**
-     * Picks one of the config's punchDestinations and starts loading that place in the background.
-     * here and fight = where the fight is right now, home and origin = where his mansion is.
+     * Picks one of the config's portalDestinations (all of them are equally likely) and starts loading that place in
+     * the background. here and fight = where the fight is right now, home and origin = where his mansion is.
      */
     public static Plan plan(ServerLevel here, Vec3 fight, ServerLevel home, Vec3 origin, RandomSource random) {
         Plan plan = null;
-        if (here == home) {
-            List<? extends String> options = Config.PUNCH_DESTINATIONS.get();
-            String pick = options.isEmpty() ? "same" : options.get(random.nextInt(options.size()));
-            ServerLevel to = pick.trim().equals("same") ? null : dimension(here.getServer(), pick);
-            if (to != null && to != here) plan = otherDimension(to, here, origin, random);
-        }
-        // "same", or: from another dimension the next punch always brings you back
+        List<? extends String> options = Config.DESTINATIONS.get();
+        String pick = options.isEmpty() ? "same" : options.get(random.nextInt(options.size())).trim();
+        ServerLevel to = pick.equals("same") ? null : dimension(here.getServer(), pick);
+        if (to != null && to != here && to != home) plan = otherDimension(to, home, origin, random);
+        // "same", or the fight is already in that dimension: far away in the dimension of his mansion
         if (plan == null) plan = farAway(home, origin, here == home ? fight : null, random);
         keepLoaded(plan.level(), new Vec3(plan.x(), plan.nearY(), plan.z()), 2);
         return plan;
@@ -188,33 +189,70 @@ public final class PortalTravel {
         return new Plan(to, Mth.floor(origin.x * scale + Math.cos(angle) * distance), Mth.floor(origin.z * scale + Math.sin(angle) * distance), Mth.floor(origin.y));
     }
 
-    /** The end of the trip: the safe place that is closest to the planned one, or a small platform if there is none. Null if it is outside the world. */
+    /**
+     * The end of the trip: the best place close to the planned one. There is solid ground, and at least minimumAir
+     * (config) blocks of air around you. If there is no such place he makes one. Null if it is outside the world.
+     */
     public static Destination land(Plan plan) {
         ServerLevel to = plan.level();
         int x = plan.x(), z = plan.z();
-        int startY = Mth.clamp(plan.nearY(), to.getMinY() + 8, to.getMinY() + to.dimensionType().logicalHeight() - 12);
-        for (int pass = 0; pass < 2; pass++) { // first look for a place with enough room to fight, then take any
-            for (int radius = 0; radius <= 24; radius += 3) {
-                for (int dx = -radius; dx <= radius; dx += 3) {
-                    for (int dz = -radius; dz <= radius; dz += 3) {
-                        if (Math.max(Math.abs(dx), Math.abs(dz)) != radius) continue; // only the edge, the inside was checked before
-                        BlockPos ground = findGround(to, x + dx, z + dz, startY, pass == 0);
-                        if (ground != null) return new Destination(to, Vec3.atBottomCenterOf(ground));
-                    }
+        int startY = Mth.clamp(plan.nearY(), to.getMinY() + 12, to.getMinY() + to.dimensionType().logicalHeight() - 16);
+        for (int radius = 0; radius <= 24; radius += 3) {
+            for (int dx = -radius; dx <= radius; dx += 3) {
+                for (int dz = -radius; dz <= radius; dz += 3) {
+                    if (Math.max(Math.abs(dx), Math.abs(dz)) != radius) continue; // only the edge, the inside was checked before
+                    BlockPos ground = findGround(to, x + dx, z + dz, startY, true);
+                    if (ground != null) return new Destination(to, Vec3.atBottomCenterOf(ground));
                 }
             }
         }
         BlockPos feet = new BlockPos(x, startY, z);
+        boolean roof = to.dimensionType().hasCeiling();
         if (to.dimension() == Level.END) {
             feet = new BlockPos(100, 49, 0); // where End portals drop you too
-        } else if (!to.dimensionType().hasCeiling()) {
+        } else if (!roof) {
             loadChunk(to, x, z); // on top of the water
             feet = new BlockPos(x, Math.max(startY, to.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z)), z);
         }
         if (!to.getWorldBorder().isWithinBounds(feet)) return null;
         loadChunk(to, feet.getX(), feet.getZ());
-        makePlatform(to, feet);
+        if (roof) makeRoom(to, feet);
+        else makePlatform(to, feet);
         return new Destination(to, Vec3.atBottomCenterOf(feet));
+    }
+
+    /** A good place to stand between `from` and `to` blocks away from the center, in the same open space. Null if there is none. */
+    public static Vec3 spotNear(ServerLevel level, Vec3 center, double from, double to, RandomSource random) {
+        for (int tries = 0; tries < 80; tries++) {
+            double angle = random.nextDouble() * Math.PI * 2.0, r = from + random.nextDouble() * (to - from);
+            double x = center.x + Math.cos(angle) * r, z = center.z + Math.sin(angle) * r;
+            loadChunk(level, x, z);
+            for (int up : new int[] {0, 1, -1, 2, -2, 3, -3}) {
+                BlockPos feet = BlockPos.containing(x, center.y + up + 0.1, z);
+                if (!canStandAt(level, feet)) continue;
+                Vec3 spot = Vec3.atBottomCenterOf(feet);
+                if (canSee(level, center.add(0.0, 1.6, 0.0), spot.add(0.0, 1.6, 0.0)) && hasAir(level, feet, Config.MINIMUM_AIR.get())) return spot;
+            }
+        }
+        return null;
+    }
+
+    private static boolean canSee(ServerLevel level, Vec3 from, Vec3 to) {
+        int steps = (int) Math.ceil(from.distanceTo(to) * 3.0);
+        for (int i = 0; i <= steps; i++) {
+            BlockPos pos = BlockPos.containing(from.add(to.subtract(from).scale(i / (double) Math.max(1, steps))));
+            if (!level.getBlockState(pos).getCollisionShape(level, pos).isEmpty()) return false;
+        }
+        return true;
+    }
+
+    /**
+     * Solid ground in this column where a thrown weapon can land, or null. It is never on a roof far above nearY,
+     * in water or lava, or above the void.
+     */
+    public static Vec3 landingSpot(ServerLevel level, double x, double z, double nearY) {
+        BlockPos ground = findGround(level, Mth.floor(x), Mth.floor(z), Mth.floor(nearY), false);
+        return ground == null || Math.abs(ground.getY() - nearY) > 9.0 ? null : Vec3.atBottomCenterOf(ground);
     }
 
     /** Keeps a place loaded and awake for the next 15 seconds, even if no player is there. */
@@ -222,13 +260,13 @@ public final class PortalTravel {
         level.getChunkSource().addTicketWithRadius(TicketType.PORTAL, ChunkPos.containing(BlockPos.containing(pos)), radius);
     }
 
-    /** The feet position of a safe place to stand in this column, or null. */
-    private static BlockPos findGround(ServerLevel level, int x, int z, int nearY, boolean roomy) {
+    /** The feet position of a safe place to stand in this column, or null. forFight = it also needs enough room and air. */
+    private static BlockPos findGround(ServerLevel level, int x, int z, int nearY, boolean forFight) {
         if (!level.getWorldBorder().isWithinBounds(new BlockPos(x, nearY, z))) return null;
         loadChunk(level, x, z);
         if (!level.dimensionType().hasCeiling()) {
             BlockPos top = new BlockPos(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z), z);
-            return canStandAt(level, top) && (!roomy || isRoomy(level, top)) ? top : null;
+            return canStandAt(level, top) && (!forFight || isGoodArena(level, top)) ? top : null;
         }
         // dimensions with a roof (the Nether): look up and down from the start height
         int bottom = level.getMinY() + 5, roof = level.getMinY() + level.dimensionType().logicalHeight() - 8;
@@ -236,10 +274,33 @@ public final class PortalTravel {
             for (int y : new int[] {nearY + d, nearY - d}) {
                 if (y < bottom || y > roof) continue;
                 BlockPos pos = new BlockPos(x, y, z);
-                if (canStandAt(level, pos) && (!roomy || isRoomy(level, pos))) return pos;
+                if (canStandAt(level, pos) && (!forFight || isGoodArena(level, pos))) return pos;
             }
         }
         return null;
+    }
+
+    private static boolean isGoodArena(ServerLevel level, BlockPos feet) {
+        return isRoomy(level, feet) && hasAir(level, feet, Config.MINIMUM_AIR.get());
+    }
+
+    /** Is this spot connected to at least this many blocks of air (not further than 12 blocks away)? */
+    public static boolean hasAir(ServerLevel level, BlockPos start, int wanted) {
+        ArrayDeque<BlockPos> open = new ArrayDeque<>();
+        Set<BlockPos> seen = new HashSet<>();
+        open.add(start);
+        seen.add(start);
+        int air = 0;
+        while (!open.isEmpty()) {
+            BlockPos pos = open.poll();
+            if (level.getBlockState(pos).isAir() && ++air >= wanted) return true;
+            for (Direction side : Direction.values()) {
+                BlockPos next = pos.relative(side);
+                boolean close = Math.abs(next.getX() - start.getX()) <= 12 && Math.abs(next.getY() - start.getY()) <= 12 && Math.abs(next.getZ() - start.getZ()) <= 12;
+                if (close && seen.add(next) && isFree(level, next)) open.add(next);
+            }
+        }
+        return false;
     }
 
     private static boolean canStandAt(ServerLevel level, BlockPos feet) {
@@ -276,6 +337,27 @@ public final class PortalTravel {
                 level.setBlockAndUpdate(feet.offset(dx, -1, dz), Blocks.OBSIDIAN.defaultBlockState());
                 for (int dy = 0; dy < 3; dy++) {
                     level.setBlockAndUpdate(feet.offset(dx, dy, dz), Blocks.AIR.defaultBlockState());
+                }
+            }
+        }
+    }
+
+    /** Blasts a round room with more than minimumAir blocks of air into solid ground. Bedrock and chests stay. */
+    private static void makeRoom(ServerLevel level, BlockPos feet) {
+        double radius = Math.max(5.0, Math.cbrt(Config.MINIMUM_AIR.get() / 2.0) + 0.9);
+        int r = Mth.ceil(radius) + 1;
+        for (int dx = -r; dx <= r; dx++) {
+            for (int dz = -r; dz <= r; dz++) {
+                for (int dy = -1; dy <= r; dy++) {
+                    BlockPos pos = feet.offset(dx, dy, dz);
+                    BlockState state = level.getBlockState(pos);
+                    if (state.getDestroySpeed(level, pos) < 0.0F || state.hasBlockEntity()) continue;
+                    double distance = Math.sqrt(dx * dx + Math.max(0, dy) * Math.max(0, dy) + dz * dz);
+                    if (distance <= radius && dy >= 0) {
+                        if (!state.isAir()) level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
+                    } else if (distance <= radius + 1.5 && (!state.getFluidState().isEmpty() || (dy < 0 && !state.isFaceSturdy(level, pos, Direction.UP)))) {
+                        level.setBlockAndUpdate(pos, Blocks.OBSIDIAN.defaultBlockState()); // no lava runs in, and there is a floor
+                    }
                 }
             }
         }

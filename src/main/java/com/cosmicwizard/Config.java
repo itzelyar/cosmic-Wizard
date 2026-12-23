@@ -31,6 +31,10 @@ public final class Config {
     public static final ForgeConfigSpec.IntValue RESET_SECONDS = B
             .comment("If nobody fights him for this long, he heals and goes back to phase 1. 0 = never")
             .defineInRange("resetAfterSeconds", 300, 0, 86400);
+    public static final ForgeConfigSpec.DoubleValue LAST_STAND_HEALTH = B
+            .comment("When The Cosmic Wizard has only this much health left (10 = 5 hearts), he pulls everybody into his mansion",
+                    "for the end of the fight. He can't die before that, no matter how hard you hit. 0 = off")
+            .defineInRange("lastStandHealth", 10.0, 0.0, 1000.0);
     public static final ForgeConfigSpec.BooleanValue SHOW_ARMOR = B
             .comment("He always has the protection of full diamond armor. true = you can also see the armor on him")
             .define("showDiamondArmor", false);
@@ -46,8 +50,8 @@ public final class Config {
             .defineInRange("soundVolume", 1.0, 0.0, 4.0);
     static { B.pop(); }
 
-    // ------------------------------------------------------------------ phase 1
-    static { B.comment("Phase 1: the golden shield").push("shield"); }
+    // ------------------------------------------------------------------ both phases
+    static { B.comment("The golden shield (both phases)").push("shield"); }
     public static final ForgeConfigSpec.DoubleValue SHIELD_STRENGTH = B
             .comment("How much damage the shield can take until it breaks. It repairs itself if nobody hits it for 4 seconds")
             .defineInRange("strength", 40.0, 1.0, 10000.0);
@@ -60,21 +64,88 @@ public final class Config {
     public static final ForgeConfigSpec.DoubleValue STUNNED_DAMAGE = B
             .comment("While the shield is broken your hits do this many times their damage (1.0 = normal)")
             .defineInRange("stunnedDamageFactor", 2.0, 1.0, 100.0);
+    public static final ForgeConfigSpec.BooleanValue SHIELD_IN_PHASE_2 = B
+            .comment("true = The Cosmic Wizard uses the shield too. He has to lower it while he attacks with his hands")
+            .define("alsoInPhase2", true);
     static { B.pop(); }
 
-    static { B.comment("Phase 1: ice prison + fireball").push("ice_and_fire"); }
+    static { B.comment("Both phases: fireballs and the ice prison").push("ice_and_fire"); }
+    public static final ForgeConfigSpec.DoubleValue ONLY_FIRE_CHANCE = B
+            .comment("How often he only throws fireballs, without the ice prison (0.8 = 80%)")
+            .defineInRange("onlyFireballsChance", 0.8, 0.0, 1.0);
+    public static final ForgeConfigSpec.IntValue FIREBALLS = B
+            .comment("How many fireballs he throws in a row (one more when he is below half health). After the ice prison it is always one")
+            .defineInRange("fireballsInARow", 3, 1, 20);
+    public static final ForgeConfigSpec.DoubleValue FIREBALL_DAMAGE = B
+            .comment("Damage of a direct fireball hit (exactly this much on every difficulty, armor still helps). Things next to it take half")
+            .defineInRange("fireballHitDamage", 40.0, 0.0, 1000.0);
+    public static final ForgeConfigSpec.DoubleValue FIREBALL_BURN = B
+            .comment("Seconds you burn after a fireball hit")
+            .defineInRange("fireballBurnSeconds", 3.0, 0.0, 60.0);
     public static final ForgeConfigSpec.IntValue ICE_WARNING = B
             .comment("Warning time in ticks: the snow ring follows you, then stays put for the last 8 ticks (move!)")
             .defineInRange("iceWarningTicks", 26, 10, 200);
     public static final ForgeConfigSpec.DoubleValue ICE_SECONDS = B
             .comment("How long the ice holds you if nothing breaks it")
             .defineInRange("iceSeconds", 3.0, 0.5, 30.0);
-    public static final ForgeConfigSpec.DoubleValue FIREBALL_DAMAGE = B
-            .comment("Damage of a direct fireball hit (things next to it take half)")
-            .defineInRange("fireballDamage", 15.0, 0.0, 1000.0);
-    public static final ForgeConfigSpec.DoubleValue FIREBALL_BURN = B
-            .comment("Seconds you burn after a fireball hit")
-            .defineInRange("fireballBurnSeconds", 3.0, 0.0, 60.0);
+    static { B.pop(); }
+
+    static { B.comment("Both phases: telekinesis. He lifts you up with magic and slams you everywhere").push("telekinesis"); }
+    public static final ForgeConfigSpec.DoubleValue GRAB_COOLDOWN = B
+            .comment("Seconds between two of these attacks (twice as long in phase 1)")
+            .defineInRange("cooldownSeconds", 7.0, 0.0, 600.0);
+    public static final ForgeConfigSpec.IntValue GRAB_WARNING = B
+            .comment("Ticks until the magic beam has you. Hide behind something or get 16 blocks away and it breaks")
+            .defineInRange("warningTicks", 22, 5, 200);
+    public static final ForgeConfigSpec.IntValue GRAB_SLAMS = B
+            .comment("How many times he slams you: into walls, the ground and the ceiling (one less in phase 1)")
+            .defineInRange("slams", 3, 1, 20);
+    public static final ForgeConfigSpec.DoubleValue GRAB_DAMAGE = B
+            .comment("Damage of every slam except the last one (exactly this much on every difficulty, armor still helps)")
+            .defineInRange("slamDamage", 15.0, 0.0, 1000.0);
+    public static final ForgeConfigSpec.DoubleValue GRAB_LAST_DAMAGE = B
+            .comment("Damage of the last and hardest slam")
+            .defineInRange("lastSlamDamage", 50.0, 0.0, 1000.0);
+    public static final ForgeConfigSpec.DoubleValue GRAB_ESCAPE = B
+            .comment("Hit him for this much damage while the beam charges or while he holds you, and he lets go")
+            .defineInRange("escapeDamage", 6.0, 0.1, 10000.0);
+    static { B.pop(); }
+
+    static { B.comment("Both phases: the lunge. He rams you and knocks you far away").push("lunge"); }
+    public static final ForgeConfigSpec.DoubleValue LUNGE_DAMAGE = B
+            .comment("Damage of every lunge")
+            .defineInRange("damage", 8.0, 0.0, 1000.0);
+    public static final ForgeConfigSpec.DoubleValue LUNGE_KNOCKBACK = B
+            .comment("How hard the lunge knocks you away (2.4 = about 20 blocks)")
+            .defineInRange("knockback", 2.4, 0.0, 10.0);
+    public static final ForgeConfigSpec.IntValue LUNGES = B
+            .comment("He lunges 1 to this many times in a row (one less in phase 1)")
+            .defineInRange("mostInARow", 3, 1, 20);
+    public static final ForgeConfigSpec.DoubleValue COMBO_CHANCE = B
+            .comment("How often he throws blocks right after the last lunge (0.0 = never, 1.0 = always)")
+            .defineInRange("blockThrowChance", 0.5, 0.0, 1.0);
+    static { B.pop(); }
+
+    static { B.comment("Both phases: he rips blocks out of the ground, from 1x1x1 up to 3x3x3.",
+            "They are only copies, the real blocks stay where they are").push("cosmic_blocks"); }
+    public static final ForgeConfigSpec.IntValue BIGGEST_BLOCK = B
+            .comment("The biggest piece he can lift: 1 = 1x1x1, 2 = 2x2x2, 3 = 3x3x3. The size is random")
+            .defineInRange("biggestPiece", 3, 1, 3);
+    public static final ForgeConfigSpec.IntValue SLAM_BLOCKS = B
+            .comment("Block slam: how many pieces rise around you")
+            .defineInRange("piecesPerSlam", 5, 1, 24);
+    public static final ForgeConfigSpec.DoubleValue SLAM_BLOCKS_DAMAGE = B
+            .comment("Block slam: damage when they hit you (they all hit in the same moment, so together they count as one hit)")
+            .defineInRange("slamHitDamage", 40.0, 0.0, 1000.0);
+    public static final ForgeConfigSpec.IntValue SLAM_BLOCKS_WARNING = B
+            .comment("Block slam: warning time in ticks. The ring on the ground stops following you for the last 8 ticks")
+            .defineInRange("slamWarningTicks", 28, 10, 200);
+    public static final ForgeConfigSpec.IntValue THROWN_BLOCKS = B
+            .comment("After a lunge: how many pieces he throws at you")
+            .defineInRange("piecesPerThrow", 4, 1, 20);
+    public static final ForgeConfigSpec.DoubleValue THROWN_BLOCKS_DAMAGE = B
+            .comment("After a lunge: damage of each thrown piece")
+            .defineInRange("throwHitDamage", 40.0, 0.0, 1000.0);
     static { B.pop(); }
 
     static { B.comment("Both phases: lightning").push("lightning"); }
@@ -82,56 +153,76 @@ public final class Config {
             .comment("Strikes per attack (2 more when he is below half health or in phase 2)")
             .defineInRange("strikes", 5, 1, 50);
     public static final ForgeConfigSpec.IntValue LIGHTNING_WARNING = B
-            .comment("Ticks between the spark ring on the ground and the strike")
+            .comment("Ticks between the golden ring on the ground and the strike")
             .defineInRange("warningTicks", 18, 5, 200);
     public static final ForgeConfigSpec.DoubleValue LIGHTNING_DAMAGE = B
             .comment("Damage per strike")
             .defineInRange("damage", 9.0, 0.0, 1000.0);
     static { B.pop(); }
 
-    static { B.comment("Both phases: he rips blocks out of the ground and slams them into you.",
-            "They are only copies, the real blocks stay where they are").push("cosmic_blocks"); }
-    public static final ForgeConfigSpec.IntValue SLAM_BLOCKS = B
-            .comment("Block slam: how many blocks rise around you")
-            .defineInRange("blocksPerSlam", 6, 1, 24);
-    public static final ForgeConfigSpec.DoubleValue SLAM_BLOCKS_DAMAGE = B
-            .comment("Block slam: damage when they hit you (all together count as one hit)")
-            .defineInRange("slamDamage", 14.0, 0.0, 1000.0);
-    public static final ForgeConfigSpec.IntValue SLAM_BLOCKS_WARNING = B
-            .comment("Block slam: warning time in ticks. The ring on the ground stops following you for the last 8 ticks")
-            .defineInRange("slamWarningTicks", 28, 10, 200);
-    public static final ForgeConfigSpec.IntValue THROWN_BLOCKS = B
-            .comment("Lunge + block throw combo: how many blocks he throws after the lunge")
-            .defineInRange("blocksPerThrow", 4, 1, 20);
-    public static final ForgeConfigSpec.DoubleValue THROWN_BLOCKS_DAMAGE = B
-            .comment("Lunge + block throw combo: damage of each thrown block")
-            .defineInRange("throwDamage", 7.0, 0.0, 1000.0);
+    // ------------------------------------------------------------------ phase 2
+    static { B.comment("Phase 2: he hits you with his bare hands, again and again").push("hand_combo"); }
+    public static final ForgeConfigSpec.ConfigValue<List<? extends Double>> FIST_DAMAGE = B
+            .comment("Damage of the 1st, 2nd, 3rd... hit (exactly this much on every difficulty, armor still helps).",
+                    "If the combo goes on longer than this list, the last number is used again and again")
+            .defineListAllowEmpty("damage", List.of(50.0, 40.0, 30.0, 20.0, 10.0, 20.0), Config::isPositive);
+    public static final ForgeConfigSpec.ConfigValue<List<? extends Double>> FIST_CHANCES = B
+            .comment("How likely it is that he hits you again after the 1st, 2nd, 3rd... hit (0.4 = 40%).",
+                    "If the combo goes on longer than this list, the last number is used again and again")
+            .defineListAllowEmpty("chances", List.of(0.4, 0.6, 0.8, 0.9, 0.8), Config::isPositive);
+    public static final ForgeConfigSpec.IntValue FIST_MOST_HITS = B
+            .comment("The combo is over after this many hits, even if he is lucky")
+            .defineInRange("mostHits", 12, 1, 100);
     static { B.pop(); }
 
-    // ------------------------------------------------------------------ phase 2
+    static { B.comment("Phase 2: he takes your weapon out of your hand, stabs you with it and throws it away.",
+            "Your weapon is never lost: it lands on solid ground, glows, never disappears, and the chat tells you where it is.",
+            "Which items he can take is a tag: data/cosmicwizard/tags/item/can_be_stolen.json").push("weapon_steal"); }
+    public static final ForgeConfigSpec.BooleanValue STEAL_ENABLED = B
+            .comment("false = he never takes your weapon")
+            .define("enabled", true);
+    public static final ForgeConfigSpec.DoubleValue STEAL_COOLDOWN = B
+            .comment("Seconds until he does it again")
+            .defineInRange("cooldownSeconds", 25.0, 1.0, 3600.0);
+    public static final ForgeConfigSpec.IntValue STABS = B
+            .comment("How many times he stabs you")
+            .defineInRange("stabs", 3, 1, 20);
+    public static final ForgeConfigSpec.DoubleValue STAB_DAMAGE = B
+            .comment("Damage of each stab (exactly this much on every difficulty, armor still helps)")
+            .defineInRange("damagePerStab", 20.0, 0.0, 1000.0);
+    public static final ForgeConfigSpec.IntValue STEAL_MIN_THROW = B
+            .comment("Your weapon lands at least this many blocks away from him")
+            .defineInRange("throwAtLeast", 20, 1, 100);
+    public static final ForgeConfigSpec.IntValue STEAL_MAX_THROW = B
+            .comment("Your weapon lands at most this many blocks away from him")
+            .defineInRange("throwAtMost", 50, 1, 100);
+    static { B.pop(); }
+
     static { B.comment("Phase 2: The Cosmic Wizard").push("cosmic_wizard"); }
     public static final ForgeConfigSpec.DoubleValue FLY_SPEED = B
             .comment("How fast he flies, in blocks per tick (0.9 = 18 blocks per second)")
             .defineInRange("flySpeed", 0.9, 0.1, 3.0);
-
     public static final ForgeConfigSpec.DoubleValue PUNCH_DAMAGE = B
             .comment("Damage of the portal punch (block it with a shield and no portal opens)")
             .defineInRange("punchDamage", 10.0, 0.0, 1000.0);
     public static final ForgeConfigSpec.DoubleValue PUNCH_COOLDOWN = B
             .comment("Seconds between two portal punches")
             .defineInRange("punchCooldownSeconds", 16.0, 1.0, 600.0);
-    public static final ForgeConfigSpec.ConfigValue<List<? extends String>> PUNCH_DESTINATIONS = B
+    public static final ForgeConfigSpec.ConfigValue<List<? extends String>> DESTINATIONS = B
             .comment("Where a portal punch can send you. One is picked at random; write one twice to make it more likely.",
-                    "\"same\" = far away in the same dimension, or any dimension id.",
-                    "If the fight is already in another dimension, the next punch always sends you back")
-            .defineListAllowEmpty("punchDestinations",
-                    List.of("same", "same", "minecraft:the_nether", "minecraft:the_end"), Config::isDestination);
+                    "\"same\" = far away in the dimension of his mansion, or any dimension id")
+            .defineListAllowEmpty("portalDestinations",
+                    List.of("same", "minecraft:the_nether", "minecraft:the_end"), Config::isDestination);
     public static final ForgeConfigSpec.IntValue PUNCH_MIN_DISTANCE = B
             .comment("\"same\": you land at least this many blocks away from his mansion")
             .defineInRange("minimumDistance", 400, 4, 100000);
     public static final ForgeConfigSpec.IntValue PUNCH_MAX_DISTANCE = B
             .comment("\"same\": you land at most this many blocks away from his mansion")
             .defineInRange("maximumDistance", 900, 5, 100000);
+    public static final ForgeConfigSpec.IntValue MINIMUM_AIR = B
+            .comment("A portal only takes you to places with at least this many blocks of air around you and him, so you never fight in a tiny hole.",
+                    "If there is no such place, he makes one")
+            .defineInRange("minimumAir", 200, 2, 1000);
     public static final ForgeConfigSpec.BooleanValue FOLLOW_PLAYER = B
             .comment("true = the portal closes behind you and he comes after you through a star of his own.",
                     "false = he stays where he is and a way back opens next to you")
@@ -140,36 +231,49 @@ public final class Config {
             .comment("When he goes home or dies far away from his mansion, he leaves a star that leads back to it, so you never get stuck.",
                     "It closes when you use it, or after this many seconds. 0 = it never closes until you use it")
             .defineInRange("wayHomeSeconds", 600, 0, 86400);
-
-    public static final ForgeConfigSpec.DoubleValue WALL_SLAM_DAMAGE = B
-            .comment("Telekinetic wall slam: damage when you hit the wall (exactly this much on every difficulty, armor still helps)")
-            .defineInRange("wallSlamDamage", 50.0, 0.0, 1000.0);
-    public static final ForgeConfigSpec.DoubleValue WALL_SLAM_COOLDOWN = B
-            .comment("Seconds between two wall slams")
-            .defineInRange("wallSlamCooldownSeconds", 18.0, 1.0, 600.0);
-    public static final ForgeConfigSpec.IntValue WALL_SLAM_WARNING = B
-            .comment("Ticks until the magic beam has you. Hide behind something or get 14 blocks away and it breaks")
-            .defineInRange("wallSlamWarningTicks", 26, 5, 200);
-    public static final ForgeConfigSpec.DoubleValue WALL_SLAM_ESCAPE = B
-            .comment("Hit him for this much damage while the beam charges or while he holds you, and he lets go")
-            .defineInRange("wallSlamEscapeDamage", 6.0, 0.1, 10000.0);
-
-    public static final ForgeConfigSpec.DoubleValue LUNGE_DAMAGE = B
-            .comment("Damage of the lunge")
-            .defineInRange("lungeDamage", 8.0, 0.0, 1000.0);
-    public static final ForgeConfigSpec.DoubleValue LUNGE_KNOCKBACK = B
-            .comment("How hard the lunge knocks you away (2.4 = about 20 blocks)")
-            .defineInRange("lungeKnockback", 2.4, 0.0, 10.0);
-    public static final ForgeConfigSpec.DoubleValue COMBO_CHANCE = B
-            .comment("How often he throws blocks right after a lunge (0.0 = never, 1.0 = always)")
-            .defineInRange("lungeComboChance", 0.5, 0.0, 1.0);
-
     public static final ForgeConfigSpec.IntValue BARRAGE_STARS = B
             .comment("Stars shot by the star barrage")
             .defineInRange("barrageStars", 7, 1, 40);
     public static final ForgeConfigSpec.DoubleValue STAR_DAMAGE = B
             .comment("Damage of each star (exactly this much on every difficulty, armor still helps)")
             .defineInRange("damagePerStar", 10.0, 0.0, 1000.0);
+    static { B.pop(); }
+
+    // ------------------------------------------------------------------ after his death
+    static { B.comment("The finale: when he dies, his energy wakes up the statues of his mansion").push("finale"); }
+    public static final ForgeConfigSpec.BooleanValue FINALE_ENABLED = B
+            .comment("false = the fight is over when he dies")
+            .define("enabled", true);
+    public static final ForgeConfigSpec.IntValue STATUE_WIZARDS = B
+            .comment("If there are no Wizard statues around (an old mansion, or he was summoned somewhere else), this many rise out of the ground")
+            .defineInRange("wizards", 6, 0, 30);
+    public static final ForgeConfigSpec.DoubleValue STATUE_HEALTH = B
+            .comment("Health of each awakened Wizard statue")
+            .defineInRange("wizardHealth", 40.0, 1.0, 1000.0);
+    public static final ForgeConfigSpec.DoubleValue STATUE_DAMAGE = B
+            .comment("Damage of their golden bolts (exactly this much on every difficulty, armor still helps)")
+            .defineInRange("wizardDamage", 10.0, 0.0, 1000.0);
+    public static final ForgeConfigSpec.BooleanValue SENTINEL_ENABLED = B
+            .comment("true = the big statue, the Sentinel, wakes up too")
+            .define("sentinel", true);
+    public static final ForgeConfigSpec.DoubleValue SENTINEL_DELAY = B
+            .comment("The Sentinel wakes up this many seconds after the energy has reached it")
+            .defineInRange("sentinelWakesUpAfterSeconds", 10.0, 1.0, 600.0);
+    public static final ForgeConfigSpec.DoubleValue SENTINEL_HEALTH = B
+            .comment("Health of the Sentinel")
+            .defineInRange("sentinelHealth", 200.0, 1.0, 1000.0);
+    public static final ForgeConfigSpec.DoubleValue SHOCKWAVE_DAMAGE = B
+            .comment("Damage of the Sentinel's shockwave (exactly this much on every difficulty). Jump over it! Only players can get hurt by it")
+            .defineInRange("shockwaveDamage", 40.0, 0.0, 1000.0);
+    public static final ForgeConfigSpec.DoubleValue SHOCKWAVE_RADIUS = B
+            .comment("How far the shockwave goes, in blocks")
+            .defineInRange("shockwaveRadius", 14.0, 2.0, 40.0);
+    public static final ForgeConfigSpec.DoubleValue SENTINEL_FIST_DAMAGE = B
+            .comment("Damage when the Sentinel slams its fist right on you (exactly this much on every difficulty)")
+            .defineInRange("sentinelFistDamage", 80.0, 0.0, 1000.0);
+    public static final ForgeConfigSpec.EnumValue<BossEvent.BossBarColor> SENTINEL_BAR_COLOR = B
+            .comment("Boss bar color of the Sentinel")
+            .defineEnum("sentinelBarColor", BossEvent.BossBarColor.YELLOW);
     static { B.pop(); }
 
     // ------------------------------------------------------------------ the item
@@ -189,6 +293,18 @@ public final class Config {
     static { B.pop(); }
 
     public static final ForgeConfigSpec SPEC = B.build();
+
+    private static boolean isPositive(Object o) {
+        return o instanceof Number n && n.doubleValue() >= 0.0;
+    }
+
+    /** Entry number `index` of a list of numbers. After the end of the list the last one counts. */
+    public static double at(ForgeConfigSpec.ConfigValue<List<? extends Double>> list, int index, double ifEmpty) {
+        List<? extends Double> values = list.get();
+        if (values.isEmpty()) return ifEmpty;
+        Object value = values.get(Math.min(index, values.size() - 1)); // somebody may write 50 instead of 50.0
+        return value instanceof Number n ? n.doubleValue() : ifEmpty;
+    }
 
     private static boolean isDestination(Object o) {
         return o instanceof String s && !s.isBlank();

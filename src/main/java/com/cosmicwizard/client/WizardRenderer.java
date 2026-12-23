@@ -53,6 +53,7 @@ public class WizardRenderer extends HumanoidMobRenderer<CosmicWizard, WizardRend
         state.poseBlend = Mth.lerp(partialTick, wizard.poseBlendO, wizard.poseBlend);
         state.shieldSize = Mth.lerp(partialTick, wizard.shieldSizeO, wizard.shieldSize);
         state.shieldUp = wizard.isShieldUp();
+        state.shieldBroken = wizard.shieldBroken;
         state.shieldPower = wizard.getShieldPower();
         state.shieldFlash = Math.max(0.0F, wizard.shieldFlash - partialTick) / 6.0F;
         if (state.shieldSize > 0.0F) state.shieldDirection = wizard.shieldDirection(partialTick);
@@ -86,16 +87,21 @@ public class WizardRenderer extends HumanoidMobRenderer<CosmicWizard, WizardRend
     protected void setupRotations(WizardRenderState state, PoseStack poseStack, float bodyRot, float scale) {
         super.setupRotations(state, poseStack, bodyRot, scale);
         if (state.phase == CosmicWizard.PHASE_CHANGING) {
-            // the fake death: falls on his back, lies there, and later tilts up again while he rises
+            // the fake death: falls on his back, lies there, and slowly gets up again
             float down = Mth.clamp(state.change / CosmicWizard.CHANGE_FALLEN, 0.0F, 1.0F);
-            float up = Mth.clamp((state.change - CosmicWizard.CHANGE_RISE) / 42.0F, 0.0F, 1.0F);
+            float up = Mth.clamp((state.change - CosmicWizard.CHANGE_GETS_UP) / 24.0F, 0.0F, 1.0F);
             float fall = down * down * (1.0F - up * up * (3.0F - 2.0F * up));
             if (fall > 0.0F) {
                 poseStack.translate(0.0F, 0.28F * fall, -0.9F * fall);
                 poseStack.mulPose(Axis.XP.rotationDegrees(88.0F * fall));
             }
+            float kneel = Mth.clamp((state.change - CosmicWizard.CHANGE_GETS_UP - 8.0F) / (CosmicWizard.CHANGE_STANDS - CosmicWizard.CHANGE_GETS_UP), 0.0F, 1.0F);
+            poseStack.translate(0.0F, -0.35F * Mth.sin(kneel * Mth.PI), 0.0F); // on his knees
+            // trembles while he bends the staff
+            float bend = Mth.clamp((state.change - CosmicWizard.CHANGE_BENDS) / (CosmicWizard.CHANGE_STAFF_BREAKS - CosmicWizard.CHANGE_BENDS), 0.0F, 1.0F);
+            if (bend > 0.0F && bend < 1.0F) poseStack.mulPose(Axis.YP.rotationDegrees(Mth.sin(state.ageInTicks * 2.9F) * 2.2F * bend));
             // shaking right before the armor bursts
-            float shake = Mth.clamp((state.change - 90.0F) / (CosmicWizard.CHANGE_ARMOR_BREAKS - 90.0F), 0.0F, 1.0F);
+            float shake = Mth.clamp((state.change - CosmicWizard.CHANGE_ARMOR_BREAKS + 26.0F) / 26.0F, 0.0F, 1.0F);
             if (shake > 0.0F && shake < 1.0F) {
                 poseStack.mulPose(Axis.YP.rotationDegrees(Mth.sin(state.ageInTicks * 2.6F) * 6.0F * shake));
             }
@@ -125,7 +131,7 @@ public class WizardRenderer extends HumanoidMobRenderer<CosmicWizard, WizardRend
         @Override
         public void submit(PoseStack poseStack, SubmitNodeCollector collector, int light, WizardRenderState state, float yRot, float xRot) {
             // everything goes dark while he plays dead
-            if (state.phase == CosmicWizard.PHASE_CHANGING && state.change > 6.0F && state.change < CosmicWizard.CHANGE_RISE) return;
+            if (state.phase == CosmicWizard.PHASE_CHANGING && state.change > 6.0F && state.change < CosmicWizard.CHANGE_GETS_UP + 10.0F) return;
             Identifier glow = state.looksCosmic() ? COSMIC_GLOW : WIZARD_GLOW;
             collector.order(1).submitModel(this.getParentModel(), state, poseStack, RenderTypes.eyes(glow),
                     LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, state.outlineColor, null);

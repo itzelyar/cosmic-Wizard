@@ -1,0 +1,17 @@
+{
+  "values": [
+    "#minecraft:swords",
+    "#minecraft:axes",
+    "#minecraft:spears",
+    "minecraft:mace",
+    "minecraft:trident",
+    {
+      "id": "blackknight:knight_axe",
+      "required": false
+    },
+    {
+      "id": "blackknight:shadow_sword",
+      "required": false
+    }
+  ]
+}

@@ -6,34 +6,52 @@ import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.util.Mth;
 
 /**
- * All poses of the Wizard. The body and the (hidden) armor on it use the same code, so they always move together.
+ * All poses of the Wizard and his statues. The body and the (hidden) armor on it use the same code, so they always move together.
  * He blends smoothly from the last pose to the new one.
  */
 final class WizardPoses {
     private WizardPoses() {}
 
     /** Where each part starts in the rows below (x, y, z rotation in radians). */
-    static final int HEAD = 0, BODY = 3, RIGHT_ARM = 6, LEFT_ARM = 9, RIGHT_LEG = 12, LEFT_LEG = 15, STAFF = 18;
+    static final int HEAD = 0, BODY = 3, RIGHT_ARM = 6, LEFT_ARM = 9, RIGHT_LEG = 12, LEFT_LEG = 15, STAFF = 18, STAFF_UPPER = 21, SHIFT = 24;
 
     /** One row per CosmicWizard.POSE_... number. */
     private static final float[][] POSES = {
-            {0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, -0.45F, 0.0F, 0.12F, 0.05F, 0.0F, -0.1F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.5F, 0.0F, -0.1F}, // IDLE
-            {-0.1F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, -1.95F, -0.2F, 0.15F, -1.25F, 0.45F, -0.1F, 0.12F, 0.0F, 0.04F, -0.12F, 0.0F, -0.04F, 2.45F, 0.0F, 0.0F}, // ICE
-            {0.0F, 0.0F, 0.0F, 0.08F, 0.25F, 0.0F, -1.55F, -0.05F, 0.0F, -0.5F, 0.2F, -0.35F, 0.35F, 0.0F, 0.05F, -0.3F, 0.0F, -0.05F, 2.95F, 0.0F, 0.0F}, // FIRE
-            {-0.55F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, -2.85F, 0.0F, 0.12F, -2.3F, -0.55F, 0.0F, 0.1F, 0.0F, 0.06F, -0.1F, 0.0F, -0.06F, 2.85F, 0.0F, -0.12F}, // SKY
-            {0.2F, 0.0F, 0.0F, 0.15F, 0.0F, 0.0F, -1.0F, -0.35F, 0.0F, -1.0F, 0.45F, 0.0F, 0.2F, 0.0F, 0.08F, -0.2F, 0.0F, -0.08F, 1.0F, 0.2F, 0.0F}, // BURST
-            {0.1F, 0.55F, 0.1F, 0.0F, 0.0F, 0.0F, 0.05F, 0.0F, 1.15F, 0.1F, 0.0F, -0.7F, 0.05F, 0.1F, 0.14F, -0.04F, -0.1F, -0.05F, 0.05F, 0.0F, -0.35F}, // LYING
-            {-0.6F, 0.0F, 0.0F, -0.1F, 0.0F, 0.0F, 0.35F, 0.0F, 1.0F, 0.35F, 0.0F, -1.0F, 0.3F, 0.0F, 0.05F, 0.1F, 0.0F, -0.05F, 0.0F, 0.0F, 0.0F}, // RISING
-            {0.0F, 0.0F, 0.0F, 0.06F, 0.0F, 0.0F, -0.3F, 0.0F, 0.4F, -0.3F, 0.0F, -0.4F, 0.3F, 0.0F, 0.0F, 0.15F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F}, // FLOAT
-            {0.0F, 0.0F, 0.0F, 0.0F, 0.55F, 0.0F, 0.95F, 0.0F, 0.35F, -1.35F, 0.35F, 0.0F, 0.5F, 0.0F, 0.0F, 0.1F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F}, // PUNCH_READY
-            {-0.2F, 0.0F, 0.0F, 0.4F, -0.4F, 0.0F, -1.75F, -0.15F, 0.0F, 0.75F, 0.0F, -0.45F, 0.8F, 0.0F, 0.0F, 0.6F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F}, // PUNCH
-            {-0.15F, 0.0F, 0.0F, -0.05F, 0.0F, 0.0F, -2.05F, 0.8F, 0.0F, -2.05F, -0.8F, 0.0F, 0.3F, 0.0F, 0.0F, 0.15F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F}, // STARS
-            {0.5F, 0.25F, 0.1F, 0.28F, 0.0F, 0.0F, -0.75F, 0.0F, 0.35F, -1.0F, 0.6F, 0.0F, -0.25F, 0.0F, 0.08F, 0.45F, 0.0F, -0.08F, 0.95F, 0.0F, -0.35F}, // STAGGER
-            {-0.05F, 0.0F, 0.0F, 0.0F, -0.3F, 0.0F, 0.35F, 0.0F, 0.55F, -1.62F, 0.1F, 0.0F, 0.35F, 0.0F, 0.0F, 0.1F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F}, // GRAB
-            {0.05F, 0.3F, 0.0F, 0.12F, 0.45F, 0.0F, 0.25F, 0.0F, 0.5F, -0.95F, 1.15F, 0.0F, 0.5F, 0.0F, 0.0F, 0.3F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F}, // SLAM
-            {-0.55F, 0.0F, 0.0F, 0.62F, 0.0F, 0.0F, 0.95F, 0.0F, 0.3F, 0.95F, 0.0F, -0.3F, 0.9F, 0.0F, 0.0F, 0.8F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F}, // DASH
-            {0.0F, 0.0F, 0.0F, 0.1F, -0.2F, 0.0F, -2.4F, -0.1F, 0.1F, -1.35F, 0.2F, 0.0F, 0.4F, 0.0F, 0.0F, 0.1F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F}, // THROW
+            {0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, -0.45F, 0.0F, 0.12F, 0.05F, 0.0F, -0.1F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.5F, 0.0F, -0.1F, 0.5F, 0.0F, -0.1F, 0.0F, 0.0F, 0.0F}, // IDLE
+            {-0.1F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, -1.95F, -0.2F, 0.15F, -1.25F, 0.45F, -0.1F, 0.12F, 0.0F, 0.04F, -0.12F, 0.0F, -0.04F, 2.45F, 0.0F, 0.0F, 2.45F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F}, // ICE
+            {0.0F, 0.0F, 0.0F, 0.08F, 0.25F, 0.0F, -1.55F, -0.05F, 0.0F, -0.5F, 0.2F, -0.35F, 0.35F, 0.0F, 0.05F, -0.3F, 0.0F, -0.05F, 2.95F, 0.0F, 0.0F, 2.95F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F}, // FIRE
+            {-0.55F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, -2.85F, 0.0F, 0.12F, -2.3F, -0.55F, 0.0F, 0.1F, 0.0F, 0.06F, -0.1F, 0.0F, -0.06F, 2.85F, 0.0F, -0.12F, 2.85F, 0.0F, -0.12F, 0.0F, 0.0F, 0.0F}, // SKY
+            {0.2F, 0.0F, 0.0F, 0.15F, 0.0F, 0.0F, -1.0F, -0.35F, 0.0F, -1.0F, 0.45F, 0.0F, 0.2F, 0.0F, 0.08F, -0.2F, 0.0F, -0.08F, 1.0F, 0.2F, 0.0F, 1.0F, 0.2F, 0.0F, 0.0F, 0.0F, 0.0F}, // BURST
+            {0.1F, 0.55F, 0.1F, 0.0F, 0.0F, 0.0F, 0.05F, 0.0F, 1.15F, 0.1F, 0.0F, -0.7F, 0.05F, 0.1F, 0.14F, -0.04F, -0.1F, -0.05F, 0.05F, 0.0F, -0.35F, 0.05F, 0.0F, -0.35F, 0.0F, 0.0F, 0.0F}, // LYING
+            {-0.6F, 0.0F, 0.0F, -0.1F, 0.0F, 0.0F, 0.35F, 0.0F, 1.0F, 0.35F, 0.0F, -1.0F, 0.3F, 0.0F, 0.05F, 0.1F, 0.0F, -0.05F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F}, // RISING
+            {0.0F, 0.0F, 0.0F, 0.06F, 0.0F, 0.0F, -0.3F, 0.0F, 0.4F, -0.3F, 0.0F, -0.4F, 0.3F, 0.0F, 0.0F, 0.15F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F}, // FLOAT
+            {0.0F, 0.0F, 0.0F, 0.0F, 0.55F, 0.0F, 0.95F, 0.0F, 0.35F, -1.35F, 0.35F, 0.0F, 0.5F, 0.0F, 0.0F, 0.1F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F}, // PUNCH_READY
+            {-0.2F, 0.0F, 0.0F, 0.4F, -0.4F, 0.0F, -1.75F, -0.15F, 0.0F, 0.75F, 0.0F, -0.45F, 0.8F, 0.0F, 0.0F, 0.6F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F}, // PUNCH
+            {-0.15F, 0.0F, 0.0F, -0.05F, 0.0F, 0.0F, -2.05F, 0.8F, 0.0F, -2.05F, -0.8F, 0.0F, 0.3F, 0.0F, 0.0F, 0.15F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F}, // STARS
+            {0.5F, 0.25F, 0.1F, 0.28F, 0.0F, 0.0F, -0.75F, 0.0F, 0.35F, -1.0F, 0.6F, 0.0F, -0.25F, 0.0F, 0.08F, 0.45F, 0.0F, -0.08F, 0.95F, 0.0F, -0.35F, 0.95F, 0.0F, -0.35F, 0.0F, 0.0F, 0.0F}, // STAGGER
+            {-0.05F, 0.0F, 0.0F, 0.0F, -0.3F, 0.0F, 0.35F, 0.0F, 0.55F, -1.62F, 0.1F, 0.0F, 0.35F, 0.0F, 0.0F, 0.1F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F}, // GRAB
+            {0.05F, 0.3F, 0.0F, 0.12F, 0.45F, 0.0F, 0.25F, 0.0F, 0.5F, -0.95F, 1.15F, 0.0F, 0.5F, 0.0F, 0.0F, 0.3F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F}, // SLAM
+            {-0.55F, 0.0F, 0.0F, 0.62F, 0.0F, 0.0F, 0.95F, 0.0F, 0.3F, 0.95F, 0.0F, -0.3F, 0.9F, 0.0F, 0.0F, 0.8F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F}, // DASH
+            {0.0F, 0.0F, 0.0F, 0.1F, -0.2F, 0.0F, -2.4F, -0.1F, 0.1F, -1.35F, 0.2F, 0.0F, 0.4F, 0.0F, 0.0F, 0.1F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F}, // THROW
+            {0.45F, 0.0F, 0.0F, 0.42F, 0.0F, 0.0F, -1.0F, 0.1F, 0.1F, -0.55F, 0.25F, 0.0F, -0.9F, 0.0F, 0.05F, 0.5F, 0.0F, -0.05F, 1.0F, -0.1F, -0.1F, 1.0F, -0.1F, -0.1F, 0.0F, 0.0F, 0.0F}, // KNEELING
+            {0.22F, 0.0F, 0.0F, 0.05F, 0.0F, 0.0F, -1.3F, -0.1F, 0.0F, -1.3F, 0.1F, 0.0F, 0.1F, 0.0F, 0.06F, -0.1F, 0.0F, -0.06F, 0.1F, -1.3F, 1.5708F, 0.1F, -1.3F, 1.5708F, 5.1036F, 0.9934F, 0.863F}, // STAFF_HOLD
+            {-0.25F, 0.0F, 0.0F, -0.08F, 0.0F, 0.0F, -1.15F, 0.75F, 0.25F, -1.15F, -0.75F, -0.25F, 0.15F, 0.0F, 0.08F, -0.15F, 0.0F, -0.08F, 0.8654F, -0.7621F, 0.6448F, -0.7909F, -0.8408F, 2.6197F, 5.1766F, -0.4667F, -1.9108F}, // STAFF_SNAP
+            {-0.1F, 0.0F, 0.0F, 0.12F, 0.45F, 0.0F, 0.75F, 0.0F, 0.4F, -1.45F, 0.35F, 0.0F, 0.4F, 0.0F, 0.0F, 0.1F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F}, // FISTS_READY
+            {-0.15F, 0.0F, 0.0F, 0.32F, -0.55F, 0.0F, -1.7F, -0.1F, 0.0F, 0.6F, 0.0F, -0.4F, 0.6F, 0.0F, 0.0F, 0.3F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F}, // FIST_RIGHT
+            {-0.15F, 0.0F, 0.0F, 0.32F, 0.55F, 0.0F, 0.6F, 0.0F, 0.4F, -1.7F, 0.1F, 0.0F, 0.3F, 0.0F, 0.0F, 0.6F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F}, // FIST_LEFT
+            {-0.05F, 0.0F, 0.0F, 0.05F, -0.35F, 0.0F, -0.95F, -0.35F, 0.2F, -1.62F, 0.1F, 0.0F, 0.35F, 0.0F, 0.0F, 0.1F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F}, // STEAL
+            {-0.05F, 0.0F, 0.0F, 0.05F, 0.55F, 0.0F, 0.75F, 0.0F, 0.3F, -1.25F, 0.35F, 0.0F, 0.4F, 0.0F, 0.0F, 0.1F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F}, // STAB_READY
+            {-0.2F, 0.0F, 0.0F, 0.42F, -0.5F, 0.0F, -0.42F, -0.2F, 0.0F, 0.7F, 0.0F, -0.45F, 0.7F, 0.0F, 0.0F, 0.5F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F}, // STAB
+            {-0.55F, 0.0F, 0.0F, -0.12F, 0.0F, 0.0F, -2.45F, 0.0F, 0.75F, -2.45F, 0.0F, -0.75F, 0.3F, 0.0F, 0.0F, 0.15F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F}, // LAST_STAND
+            {0.12F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, -0.72F, 0.12F, 0.1F, -0.95F, 0.75F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.72F, -0.08F, -0.13F, 0.72F, -0.08F, -0.13F, 0.0F, 0.0F, 0.0F}, // STATUE
+            {-0.1F, 0.0F, 0.0F, -0.05F, 0.0F, 0.0F, -0.55F, 0.0F, 0.55F, 0.15F, 0.0F, -1.25F, 0.9F, 0.0F, 0.0F, 0.4F, 0.0F, 0.0F, 0.7F, 0.0F, -0.4F, 0.7F, 0.0F, -0.4F, 0.0F, 0.0F, 0.0F}, // HOP
     };
+
+    /** The same numbers in the moment before the staff snaps. */
+    private static final float[] STAFF_BENT = {0.3F, 0.0F, 0.0F, 0.14F, 0.0F, 0.0F, -1.08F, -0.1F, 0.0F, -1.08F, 0.1F, 0.0F, 0.15F, 0.0F, 0.08F, -0.15F, 0.0F, -0.08F, 0.8654F, -0.7621F, 0.6448F, -0.7909F, -0.8408F, 2.6197F, 5.1766F, -0.4667F, -1.9108F};
+    /** After that the upper half stays in his left hand. */
+    static final float[] HALF_ANGLES = {-0.8654F, -0.7621F, 2.4968F};
+    static final float[] HALF_SHIFT = {-5.1766F, -0.4667F, -1.9108F};
 
     /** The arm that holds the golden shield. */
     private static final float[] SHIELD_ARM = {-1.4F, 0.3F, 0.0F};
@@ -44,8 +62,17 @@ final class WizardPoses {
         float[] a = new float[from.length];
         for (int i = 0; i < a.length; i++) a[i] = from[i] + (to[i] - from[i]) * t;
 
+        if (state.phase == CosmicWizard.PHASE_CHANGING && state.poseTo == CosmicWizard.POSE_STAFF_HOLD) {
+            // two seconds long he bends the staff, his arms tremble
+            float bend = Mth.clamp((state.change - CosmicWizard.CHANGE_BENDS) / (CosmicWizard.CHANGE_STAFF_BREAKS - CosmicWizard.CHANGE_BENDS), 0.0F, 1.0F);
+            float tremble = Mth.sin(state.ageInTicks * 3.3F) * 0.05F * bend;
+            for (int i = 0; i < a.length; i++) a[i] += (STAFF_BENT[i] - a[i]) * bend * bend;
+            a[RIGHT_ARM] += tremble;
+            a[LEFT_ARM] += tremble;
+        }
+
         boolean lying = state.poseTo == CosmicWizard.POSE_LYING;
-        if (!lying) {
+        if (!lying && !state.frozen) {
             // looks at you, breathes, walks
             a[HEAD] += Mth.clamp(state.xRot, -50.0F, 50.0F) * Mth.DEG_TO_RAD;
             a[HEAD + 1] += Mth.clamp(state.yRot, -70.0F, 70.0F) * Mth.DEG_TO_RAD;

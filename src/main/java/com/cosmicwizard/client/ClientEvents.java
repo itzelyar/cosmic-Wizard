@@ -1,6 +1,7 @@
 package com.cosmicwizard.client;
 
 import com.cosmicwizard.CosmicWizardMod;
+import com.cosmicwizard.entity.CosmicEnergy;
 import com.cosmicwizard.entity.CosmicFireball;
 import com.cosmicwizard.entity.StarBolt;
 import net.minecraftforge.api.distmarker.Dist;
@@ -16,12 +17,19 @@ public final class ClientEvents {
     @SubscribeEvent
     public static void onRegisterLayers(EntityRenderersEvent.RegisterLayerDefinitions event) {
         event.registerLayerDefinition(WizardModel.LAYER, WizardModel::createBodyLayer);
+        event.registerLayerDefinition(SentinelModel.LAYER, SentinelModel::createBodyLayer);
         event.registerLayerDefinition(IcePrisonRenderer.IceModel.LAYER, IcePrisonRenderer.IceModel::createBodyLayer);
     }
 
     @SubscribeEvent
     public static void onRegisterRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(CosmicWizardMod.COSMIC_WIZARD.get(), WizardRenderer::new);
+        event.registerEntityRenderer(CosmicWizardMod.STATUE_WIZARD.get(), StatueWizardRenderer::new);
+        event.registerEntityRenderer(CosmicWizardMod.SENTINEL.get(), SentinelRenderer::new);
+        event.registerEntityRenderer(CosmicWizardMod.SHOCKWAVE.get(), ShockwaveRenderer::new);
+        event.registerEntityRenderer(CosmicWizardMod.FLYING_WEAPON.get(), FlyingWeaponRenderer::new);
+        event.registerEntityRenderer(CosmicWizardMod.COSMIC_ENERGY.get(), context ->
+                new GlowBallRenderer<CosmicEnergy>(context, CosmicWizardMod.id("textures/entity/cosmic_energy.png"), 0.8F, 0.3F, 4, 6.0F));
         event.registerEntityRenderer(CosmicWizardMod.STAR_PORTAL.get(), StarPortalRenderer::new);
         event.registerEntityRenderer(CosmicWizardMod.ICE_PRISON.get(), IcePrisonRenderer::new);
         event.registerEntityRenderer(CosmicWizardMod.COSMIC_BLOCK.get(), CosmicBlockRenderer::new);

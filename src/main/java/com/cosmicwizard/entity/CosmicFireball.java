@@ -2,8 +2,8 @@ package com.cosmicwizard.entity;
 
 import com.cosmicwizard.Config;
 import com.cosmicwizard.CosmicWizardMod;
+import com.cosmicwizard.ModDamage;
 import com.cosmicwizard.ModSounds;
-import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
@@ -17,7 +17,7 @@ import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
-/** The big fireball that follows the ice prison. High damage, small explosion, breaks the ice, never breaks blocks. */
+/** His fireball: very high damage, a small explosion, breaks the ice prison, never breaks blocks. Every fireball counts. */
 public class CosmicFireball extends ThrowableProjectile {
     private static final double BLAST_RADIUS = 3.0;
 
@@ -53,7 +53,7 @@ public class CosmicFireball extends ThrowableProjectile {
                 double z = getZ() + (this.random.nextDouble() - 0.5) * 0.7;
                 this.level().addParticle(ParticleTypes.FLAME, x, y, z, 0.0, 0.02, 0.0);
             }
-            this.level().addParticle(new DustParticleOptions(0xFFC24A, 1.3F), getX(), getY() + 0.45, getZ(), 0.0, 0.0, 0.0);
+            this.level().addParticle(Magic.dust(Magic.GOLD, 1.3F), getX(), getY() + 0.45, getZ(), 0.0, 0.0, 0.0);
             this.level().addParticle(ParticleTypes.SMOKE, getX(), getY() + 0.45, getZ(), 0.0, 0.03, 0.0);
         } else if (this.tickCount > 100) {
             this.discard();
@@ -85,7 +85,8 @@ public class CosmicFireball extends ThrowableProjectile {
     }
 
     private void burn(ServerLevel level, Entity e, float damage) {
-        if (e.hurtServer(level, this.damageSources().thrown(this, this.getOwner()), damage)) {
+        e.invulnerableTime = 0; // he throws several in a row, each of them hurts
+        if (e.hurtServer(level, ModDamage.source(level, ModDamage.FIREBALL, this, this.getOwner()), damage)) {
             e.igniteForSeconds(Config.FIREBALL_BURN.get().floatValue());
         }
     }

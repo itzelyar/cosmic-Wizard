@@ -31,9 +31,9 @@ final class GoldenShield {
 
     static void submit(WizardRenderState state, PoseStack poseStack, SubmitNodeCollector collector) {
         float s = state.shieldSize;
-        // grows when it appears; when it breaks it bursts outwards and fades
-        float scale = state.shieldUp ? s * s * (3.0F - 2.0F * s) : 1.0F + (1.0F - s) * 0.7F;
-        float alpha = state.shieldUp ? Math.min(1.0F, s * 1.5F) : s;
+        // grows when it appears, shrinks when he lowers it; when it breaks it bursts outwards and fades
+        float scale = state.shieldBroken ? 1.0F + (1.0F - s) * 0.7F : s * s * (3.0F - 2.0F * s);
+        float alpha = state.shieldBroken ? s : Math.min(1.0F, s * 1.5F);
         float age = state.ageInTicks, flash = state.shieldFlash;
         Vec3 d = state.shieldDirection;
         float damage = 1.0F - state.shieldPower;

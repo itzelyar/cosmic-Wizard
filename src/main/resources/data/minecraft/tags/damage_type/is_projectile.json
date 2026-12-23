@@ -1,6 +1,8 @@
 {
   "values": [
     "cosmicwizard:star",
-    "cosmicwizard:cosmic_block"
+    "cosmicwizard:cosmic_block",
+    "cosmicwizard:fireball",
+    "cosmicwizard:golden_bolt"
   ]
 }

@@ -4,7 +4,7 @@ import com.cosmicwizard.entity.CosmicWizard;
 import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
 import net.minecraft.world.phys.Vec3;
 
-/** Everything the renderer needs to know about the Wizard for one frame. */
+/** Everything the renderer needs to know about the Wizard (or one of his statues) for one frame. */
 public class WizardRenderState extends HumanoidRenderState {
     public int phase = CosmicWizard.PHASE_ONE;
     /** Ticks since the transformation began (only while he transforms). */
@@ -14,11 +14,22 @@ public class WizardRenderState extends HumanoidRenderState {
     /** 0 = no shield, 1 = full size. */
     public float shieldSize;
     public boolean shieldUp;
+    /** True while the pieces of a broken shield fly apart (not when he just lowers it). */
+    public boolean shieldBroken;
     /** 1 = whole, close to 0 = full of cracks. */
     public float shieldPower = 1.0F;
     /** 1 right after a hit, then fades to 0. */
     public float shieldFlash;
     public Vec3 shieldDirection = new Vec3(0.0, 0.0, 1.0);
+
+    /** True for the Wizard statues: they have a normal wooden staff. */
+    public boolean statue;
+    /** Statues: still made of stone, so nothing moves. */
+    public boolean frozen;
+    /** Statues: 0 = stone, 1 = golden cracks everywhere. */
+    public float cracks;
+    /** Statues: 0 = alive, 1 = about to fall apart. */
+    public float shattering;
 
     /** True as soon as his armor has burst: galaxy skin, robe, crown and halo. */
     public boolean looksCosmic() {

@@ -1,11 +1,16 @@
 package com.cosmicwizard;
 
 import com.cosmicwizard.entity.CosmicBlock;
+import com.cosmicwizard.entity.CosmicEnergy;
 import com.cosmicwizard.entity.CosmicFireball;
 import com.cosmicwizard.entity.CosmicWizard;
+import com.cosmicwizard.entity.FlyingWeapon;
 import com.cosmicwizard.entity.IcePrison;
+import com.cosmicwizard.entity.Sentinel;
+import com.cosmicwizard.entity.Shockwave;
 import com.cosmicwizard.entity.StarBolt;
 import com.cosmicwizard.entity.StarPortal;
+import com.cosmicwizard.entity.StatueWizard;
 import com.cosmicwizard.item.StarPortalCoreItem;
 import com.cosmicwizard.network.Network;
 import com.mojang.logging.LogUtils;
@@ -29,7 +34,7 @@ import net.minecraftforge.registries.RegistryObject;
 import org.slf4j.Logger;
 
 /**
- * Cosmic Wizard: a two-phase boss that lives in a mansion, and the Star Portal Core he drops.
+ * Cosmic Wizard: a two-phase boss that lives in a mansion, his statues that wake up when he dies, and the Star Portal Core he drops.
  * Everything you may want to tune (damage, cooldowns, portal destinations...) is in {@link Config}.
  */
 @Mod(CosmicWizardMod.MODID)
@@ -89,6 +94,50 @@ public final class CosmicWizardMod {
                     .updateInterval(2)
                     .build(ENTITIES.key("cosmic_block")));
 
+    // ------------------------------------------------------------------ the finale
+
+    /** The Wizard statues. They wake up when the Cosmic Wizard dies. */
+    public static final RegistryObject<EntityType<StatueWizard>> STATUE_WIZARD = ENTITIES.register("statue_wizard",
+            () -> EntityType.Builder.of(StatueWizard::new, MobCategory.MONSTER)
+                    .sized(0.7F, 1.95F)
+                    .fireImmune()
+                    .clientTrackingRange(10)
+                    .build(ENTITIES.key("statue_wizard")));
+
+    /** The huge statue. The size is for scale 1.0; its scale attribute makes it twice as big. */
+    public static final RegistryObject<EntityType<Sentinel>> SENTINEL = ENTITIES.register("sentinel",
+            () -> EntityType.Builder.of(Sentinel::new, MobCategory.MONSTER)
+                    .sized(1.7F, 3.1F)
+                    .fireImmune()
+                    .clientTrackingRange(12)
+                    .build(ENTITIES.key("sentinel")));
+
+    /** The next three calculate their way on both sides, so the server doesn't have to send any positions. */
+    public static final RegistryObject<EntityType<CosmicEnergy>> COSMIC_ENERGY = ENTITIES.register("cosmic_energy",
+            () -> EntityType.Builder.<CosmicEnergy>of(CosmicEnergy::new, MobCategory.MISC)
+                    .sized(0.6F, 0.6F)
+                    .fireImmune()
+                    .clientTrackingRange(10)
+                    .updateInterval(Integer.MAX_VALUE)
+                    .build(ENTITIES.key("cosmic_energy")));
+
+    public static final RegistryObject<EntityType<Shockwave>> SHOCKWAVE = ENTITIES.register("shockwave",
+            () -> EntityType.Builder.<Shockwave>of(Shockwave::new, MobCategory.MISC)
+                    .sized(0.5F, 0.5F)
+                    .fireImmune()
+                    .clientTrackingRange(10)
+                    .updateInterval(Integer.MAX_VALUE)
+                    .build(ENTITIES.key("shockwave")));
+
+    /** The weapon he has stolen, on its way to where he threw it. */
+    public static final RegistryObject<EntityType<FlyingWeapon>> FLYING_WEAPON = ENTITIES.register("flying_weapon",
+            () -> EntityType.Builder.<FlyingWeapon>of(FlyingWeapon::new, MobCategory.MISC)
+                    .sized(0.5F, 0.5F)
+                    .fireImmune()
+                    .clientTrackingRange(10)
+                    .updateInterval(Integer.MAX_VALUE)
+                    .build(ENTITIES.key("flying_weapon")));
+
     // ------------------------------------------------------------------ items
 
     /** Dropped by The Cosmic Wizard: opens a star portal to any coordinates in any dimension. */
@@ -106,6 +155,16 @@ public final class CosmicWizardMod {
                     .setId(ITEMS.key("cosmic_wizard_spawn_egg"))
                     .spawnEgg(COSMIC_WIZARD.get())));
 
+    public static final RegistryObject<Item> STATUE_WIZARD_SPAWN_EGG = ITEMS.register("statue_wizard_spawn_egg",
+            () -> new SpawnEggItem(new Item.Properties()
+                    .setId(ITEMS.key("statue_wizard_spawn_egg"))
+                    .spawnEgg(STATUE_WIZARD.get())));
+
+    public static final RegistryObject<Item> SENTINEL_SPAWN_EGG = ITEMS.register("sentinel_spawn_egg",
+            () -> new SpawnEggItem(new Item.Properties()
+                    .setId(ITEMS.key("sentinel_spawn_egg"))
+                    .spawnEgg(SENTINEL.get())));
+
     public static Identifier id(String path) {
         return Identifier.fromNamespaceAndPath(MODID, path);
     }
@@ -119,6 +178,8 @@ public final class CosmicWizardMod {
 
         EntityAttributeCreationEvent.BUS.addListener(e -> {
             e.put(COSMIC_WIZARD.get(), CosmicWizard.createAttributes().build());
+            e.put(STATUE_WIZARD.get(), StatueWizard.createAttributes().build());
+            e.put(SENTINEL.get(), Sentinel.createAttributes().build());
         });
         BuildCreativeModeTabContentsEvent.BUS.addListener(CosmicWizardMod::addCreative);
 
@@ -131,6 +192,8 @@ public final class CosmicWizardMod {
             event.accept(STAR_PORTAL_CORE);
         } else if (event.getTabKey() == CreativeModeTabs.SPAWN_EGGS) {
             event.accept(WIZARD_SPAWN_EGG);
+            event.accept(STATUE_WIZARD_SPAWN_EGG);
+            event.accept(SENTINEL_SPAWN_EGG);
         }
     }
 }

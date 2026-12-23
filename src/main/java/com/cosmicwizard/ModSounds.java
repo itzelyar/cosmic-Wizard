@@ -42,6 +42,8 @@ public final class ModSounds {
     public static final RegistryObject<SoundEvent> BLOCK_SHATTER = register("block.shatter");
 
     public static final RegistryObject<SoundEvent> COLLAPSE = register("transform.collapse");
+    public static final RegistryObject<SoundEvent> GET_UP = register("transform.get_up");
+    public static final RegistryObject<SoundEvent> STAFF_BEND = register("transform.staff_bend");
     public static final RegistryObject<SoundEvent> STAFF_BREAK = register("transform.staff_break");
     public static final RegistryObject<SoundEvent> RISE = register("transform.rise");
     public static final RegistryObject<SoundEvent> TRANSFORM = register("transform.complete");
@@ -56,11 +58,36 @@ public final class ModSounds {
     public static final RegistryObject<SoundEvent> GRAB_BREAK = register("grab.break");
     public static final RegistryObject<SoundEvent> LUNGE_CHARGE = register("lunge.charge");
     public static final RegistryObject<SoundEvent> LUNGE_HIT = register("lunge.hit");
+    public static final RegistryObject<SoundEvent> FIST_CHARGE = register("fist.charge");
+    public static final RegistryObject<SoundEvent> FIST_HIT = register("fist.hit");
+    public static final RegistryObject<SoundEvent> STEAL_CHARGE = register("steal.charge");
+    public static final RegistryObject<SoundEvent> STEAL_TAKE = register("steal.take");
+    public static final RegistryObject<SoundEvent> STEAL_STAB = register("steal.stab");
+    public static final RegistryObject<SoundEvent> STEAL_THROW = register("steal.throw");
+    public static final RegistryObject<SoundEvent> STEAL_LAND = register("steal.land");
+    public static final RegistryObject<SoundEvent> LAST_STAND = register("wizard.last_stand");
     public static final RegistryObject<SoundEvent> STAR_SHOOT = register("star.shoot");
     public static final RegistryObject<SoundEvent> STAR_HIT = register("star.hit");
     public static final RegistryObject<SoundEvent> PORTAL_OPEN = register("portal.open");
     public static final RegistryObject<SoundEvent> PORTAL_TRAVEL = register("portal.travel");
     public static final RegistryObject<SoundEvent> PORTAL_CLOSE = register("portal.close");
+
+    public static final RegistryObject<SoundEvent> ENERGY_SPLIT = register("energy.split");
+    public static final RegistryObject<SoundEvent> ENERGY_ARRIVE = register("energy.arrive");
+    public static final RegistryObject<SoundEvent> STATUE_TOUCH = register("statue.touch");
+    public static final RegistryObject<SoundEvent> STATUE_CRACK = register("statue.crack");
+    public static final RegistryObject<SoundEvent> STATUE_WAKE = register("statue.wake");
+    public static final RegistryObject<SoundEvent> STATUE_HURT = register("statue.hurt");
+    public static final RegistryObject<SoundEvent> STATUE_DEATH = register("statue.death");
+    public static final RegistryObject<SoundEvent> STATUE_CHARGE = register("statue.charge");
+    public static final RegistryObject<SoundEvent> STATUE_SHOOT = register("statue.shoot");
+    public static final RegistryObject<SoundEvent> SENTINEL_ROAR = register("sentinel.roar");
+    public static final RegistryObject<SoundEvent> SENTINEL_STEP = register("sentinel.step");
+    public static final RegistryObject<SoundEvent> SENTINEL_CHARGE = register("sentinel.charge");
+    public static final RegistryObject<SoundEvent> SENTINEL_SLAM = register("sentinel.slam");
+    public static final RegistryObject<SoundEvent> SENTINEL_HURT = register("sentinel.hurt");
+    public static final RegistryObject<SoundEvent> SENTINEL_DEATH = register("sentinel.death");
+    public static final RegistryObject<SoundEvent> SENTINEL_DIG = register("sentinel.dig");
 
     private static RegistryObject<SoundEvent> register(String name) {
         return SOUNDS.register(name, () -> SoundEvent.createVariableRangeEvent(CosmicWizardMod.id(name)));

@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "cosmicwizard:item/statue_wizard_spawn_egg"
+  }
+}

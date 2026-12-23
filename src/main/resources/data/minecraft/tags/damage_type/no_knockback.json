@@ -1,5 +1,9 @@
 {
   "values": [
-    "cosmicwizard:wall_slam"
+    "cosmicwizard:wall_slam",
+    "cosmicwizard:fist",
+    "cosmicwizard:stab",
+    "cosmicwizard:shockwave",
+    "cosmicwizard:sentinel_fist"
   ]
 }
