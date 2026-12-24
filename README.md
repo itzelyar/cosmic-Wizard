@@ -334,5 +334,5 @@ They are in the normal **Adventure** tab:
 - First version.
 
 ## Building
-You need nothing on your computer: GitHub Actions builds the jar (`.github/workflows/build.yml`). Open the **Actions** tab, then the newest run, and download **cosmicwizard-jar**.
-To build it yourself: Java 25 and Gradle 9.5.0, then `gradle build`. The jar is in `build/libs`.
+You need nothing on your computer: GitHub Actions builds the jar (.github/workflows/build.yml). Open the **Actions** tab, then the newest run, and download **cosmicwizard-jar**.
+To build it yourself: Java 25 and Gradle 9.5.0, then gradle build. The jar is in build/libs. Test
