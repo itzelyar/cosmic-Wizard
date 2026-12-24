@@ -8,7 +8,7 @@ plugins {
     id 'net.minecraftforge.gradle' version '[7.0.17,8)'
 }
 
-version = '2.1.0'
+version = '2.2.0'
 group = 'com.cosmicwizard'
 base.archivesName = 'the-bosses-26.2'
 

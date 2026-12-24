@@ -246,6 +246,7 @@ public class StatueWizard extends StatueMob {
     protected void fight(ServerLevel level) {
         if (this.flyTicks > 0) this.tickFlying();
         LivingEntity target = this.isFriend() ? this.findFoe(level) : this.nearestPlayer(level, 48.0);
+        if (this.getMaster() != null && level.getEntity(this.getMaster()) instanceof RoyalWizard master && master.getTarget() instanceof DarkLord lord) target = lord; // the Soul Wizard fights the Dark Lord, and so do they
         if (target == null) {
             this.castTicks = 0;
             if (this.flyTicks <= 0) this.setStatuePose(CosmicWizard.POSE_IDLE);

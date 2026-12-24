@@ -17,7 +17,7 @@ import net.minecraftforge.event.RegisterCommandsEvent;
  *  /bosses castle   he pulls you into his castle
  *  /bosses darklord you have lost against the King and get the Compass of the Dark Lord
  *  /bosses help     the Dark Lord helps you, and you get the compass to the King
- *  /bosses fight    the last fight begins. also: fight king2 (after the Sentinel King), fight universal, fight end (after the six)
+ *  /bosses fight    the last fight begins. also: fight king2 (after the Sentinel King), fight universal, fight end (after the six), fight last (after the Dark Lord)
  *  /bosses skip     the enemies in the last fight lose their health
  *  /bosses reset    the story starts again
  */
@@ -46,7 +46,8 @@ public final class BossesCommand {
                 .then(Commands.literal("fight").executes(c -> run(c.getSource(), "fight", (player, level) -> FinalFight.jumpTo(player, 0)))
                         .then(Commands.literal("king2").executes(c -> run(c.getSource(), "fight king2", (player, level) -> FinalFight.jumpTo(player, 1))))
                         .then(Commands.literal("universal").executes(c -> run(c.getSource(), "fight universal", (player, level) -> FinalFight.jumpTo(player, 2))))
-                        .then(Commands.literal("end").executes(c -> run(c.getSource(), "fight end", (player, level) -> FinalFight.jumpTo(player, 3)))))
+                        .then(Commands.literal("end").executes(c -> run(c.getSource(), "fight end", (player, level) -> FinalFight.jumpTo(player, 3))))
+                        .then(Commands.literal("last").executes(c -> run(c.getSource(), "fight last", (player, level) -> FinalFight.jumpTo(player, 4)))))
                 .then(Commands.literal("skip").executes(c -> run(c.getSource(), "skip", (player, level) -> FinalFight.skip(level))))
                 .then(Commands.literal("reset").executes(c -> run(c.getSource(), "reset", (player, level) -> Story.reset(player)))));
     }

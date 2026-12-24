@@ -457,7 +457,7 @@ public class CosmicWizard extends Monster {
     }
 
     /** Keeps the current target while it is valid; otherwise (and every 5 seconds) takes the nearest player. */
-    private LivingEntity findTarget(ServerLevel level) {
+    LivingEntity findTarget(ServerLevel level) {
         LivingEntity current = this.getTarget();
         if (current != null && !this.isGoodTarget(current)) current = null;
         if (current != null && (this.attack != Attack.NONE || this.tickCount % 100 != 0)) return current;

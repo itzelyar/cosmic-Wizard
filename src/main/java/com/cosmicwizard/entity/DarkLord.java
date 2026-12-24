@@ -91,6 +91,7 @@ public class DarkLord extends StoryMob {
     private Vec3 leapFrom = Vec3.ZERO;
     private int armies;                             // how many times he has called his soldiers in this fight
     private int cleaned;                            // how many layers of his castle are free of basalt
+    private boolean acting;                         // COMPANION in his last scene
     private int down, nextSoldiers;                 // COMPANION in the last fight
 
     public DarkLord(EntityType<? extends DarkLord> type, Level level) {
@@ -125,6 +126,7 @@ public class DarkLord extends StoryMob {
             this.setHealthTo(Config.LORD_HEALTH.get());
         }
         this.time++;
+        if ((this.part == WAITING || this.part == DEFEATED) && this.time % 20 == 0 && this.isDeadForThem(level)) this.setPart(AWAY);
         if (this.isInvisible() != (this.part == AWAY)) this.setInvisible(this.part == AWAY);
         switch (this.part) {
             case WAITING -> this.tickWaiting(level);
@@ -865,6 +867,51 @@ public class DarkLord extends StoryMob {
 
     // ------------------------------------------------------------------ he fights for you
 
+    /** The nearest one who fights for a player in the arena, or null. */
+    public static DarkLord inTheArena(ServerLevel level, Vec3 near) {
+        DarkLord best = null;
+        for (DarkLord lord : level.getEntitiesOfClass(DarkLord.class, Story.around(KingRealm.ARENA, 60.0), l -> l.part == COMPANION && l.isAlive())) {
+            if (best == null || lord.position().distanceTo(near) < best.position().distanceTo(near)) best = lord;
+        }
+        return best;
+    }
+
+    /** His last scene, see FinalFight: he is exactly here now, does nothing by himself, and looks at this place. */
+    public void act(Vec3 place, int pose, Vec3 look) {
+        if (!this.acting) {
+            this.acting = true;
+            this.down = 0;
+            this.attack = NONE;
+            this.fires.clear();
+            this.marks.clear();
+            this.shieldTime = 0;
+            this.getNavigation().stop();
+            this.setNoGravity(true);
+        }
+        this.setDeltaMovement(Vec3.ZERO);
+        this.setPos(place.x, place.y, place.z);
+        this.resetFallDistance();
+        this.turnTo(look, 60.0F);
+        this.setStoryPose(pose);
+    }
+
+    /** The end of the Dark Lord. */
+    public void fallInBattle(ServerLevel level) {
+        Vec3 c = this.position().add(0.0, 1.2, 0.0);
+        level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, c.x, c.y, c.z, 2, 0.5, 0.5, 0.5, 0.0);
+        level.sendParticles(ParticleTypes.FLAME, c.x, c.y, c.z, 250, 0.4, 0.9, 0.4, 0.25);
+        level.sendParticles(ParticleTypes.LAVA, c.x, c.y, c.z, 60, 0.5, 0.8, 0.5, 0.0);
+        level.sendParticles(ParticleTypes.LARGE_SMOKE, c.x, c.y, c.z, 80, 0.5, 0.9, 0.5, 0.03);
+        this.play(ModSounds.COLLAPSE, 3.0F, 0.6F);
+        this.discard();
+    }
+
+    /** He has died in the last fight of the player who is here: his castle stays empty. */
+    private boolean isDeadForThem(ServerLevel level) {
+        ServerPlayer near = this.nearest(level, 60.0);
+        return near != null && Story.isLordDead(near);
+    }
+
     /** True if he is somebody's friend right now. */
     public boolean isFriend() { return this.part == COMPANION; }
 
@@ -923,6 +970,7 @@ public class DarkLord extends StoryMob {
             this.asked.add(player.getUUID());
             this.startFight(level, player, false); // that is an answer too
         }
+        if (this.acting) return false;
         if (this.part == COMPANION) { // only the King and his Wizards can hurt him, and he never dies here
             if (this.down > 0 || this.shieldTime > 0 || source.getEntity() == null || !CosmicWizard.isCosmic(source.getEntity())) return false;
             boolean hurt = super.hurtServer(level, source, Math.min(amount, MOST_DAMAGE * 0.5F));
@@ -1023,7 +1071,7 @@ public class DarkLord extends StoryMob {
     private void tickAway(ServerLevel level) {
         if (this.time < 200 || this.time % 20 != 0) return;
         ServerPlayer near = this.nearest(level, 40.0);
-        if (near == null) return;
+        if (near == null || this.isDeadForThem(level)) return;
         Vec3 c = this.position().add(0.0, 1.2, 0.0);
         level.sendParticles(ParticleTypes.FLAME, c.x, c.y, c.z, 80, 0.4, 0.9, 0.4, 0.08);
         this.calmDown();
@@ -1065,6 +1113,10 @@ public class DarkLord extends StoryMob {
             return;
         }
         if (this.lonely > 0) this.lonely = 0;
+        if (this.acting) {
+            if (!FinalFight.isRunning()) this.discard(); // the scene was interrupted, a new one comes with the player
+            return;
+        }
         if (KingRealm.isInArena(this.position()) && FinalFight.isRunning()) {
             this.meeting = false;
             this.tickFriendInBattle(level);

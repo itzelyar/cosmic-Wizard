@@ -84,8 +84,11 @@ public final class Story {
 
     public static void setWayLine(ServerPlayer player, int line) { set(player, "WayLine", line); }
 
-    /** How far he is in the last fight: 1 the Sentinel King is dead, 2 The Universal King Wizard, 3 the six Wizards are dead. */
+    /** How far he is in the last fight: 1 the Sentinel King is dead, 2 The Universal King Wizard, 3 the six Wizards are dead, 4 the Dark Lord is dead. */
     public static int finalStep(ServerPlayer player) { return number(player, "FinalStep"); }
+
+    /** The Dark Lord has given his life in the last fight. */
+    public static boolean isLordDead(ServerPlayer player) { return stage(player) >= MET && finalStep(player) >= 4; }
 
     /** He has already heard what the King says at the beginning of the last fight. */
     static boolean hasHeard(ServerPlayer player) { return number(player, "FinalHeard") > 0; }
@@ -265,7 +268,7 @@ public final class Story {
             return;
         }
         if (stage < MET && player.position().distanceTo(KingRealm.THRONE) < 90.0) KingWizard.sitOnThrone(realm);
-        if (stage >= ALLIED) DarkLord.accompany(realm, player);
+        if (stage >= ALLIED && !isLordDead(player)) DarkLord.accompany(realm, player);
     }
 
     /** To the place where the last fight happens. */

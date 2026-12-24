@@ -110,7 +110,9 @@ After the meeting in the throne hall the King pulls everybody into his arena.
 2. **The Sentinel King**: four times as big, 600 health. After him the King goes on fighting
 3. **The Universal King Wizard** (1000 health). When he has lost 25% he calls
 4. **six Wizards**: Soul (calls stone Wizards), Power (can't fly, no magic, punches with 100 damage), Time (brings dead ones back after 8 seconds, so kill him first), Magic (almost no pause), Reality (takes your armor away for 2 seconds; when he glows, your hits hurt you), Space (somewhere else every 0.1 seconds, hit him when he is tired)
-5. the rest of him
+   Power, Time and Reality attack you, Magic, Space and Soul attack the Dark Lord
+5. **The last deed of the Dark Lord**: at 50% he stabs the King (40% damage), and dies
+6. the last 10%, alone
 
 If you die there, you are thrown out with all of your things, and the Compass to the King brings you back. Parts you have finished stay finished.
 
@@ -169,7 +171,7 @@ The core has a 10 second cooldown and 100 uses. Repair it with **Echo Shards** i
 The mansion spawns in new chunks in plains, sunflower plains, meadows, forests (normal, flower, birch, old birch, dark), cherry groves, savannas, snowy plains and taigas. It has the great hall with the 6 Wizard statues and the Sentinel, a library, a bedroom, a laboratory, a star room, an observatory tower and a small turret, with **6 loot chests**.
 
 ## Commands for testing
-For the story (needs cheats): `/bosses king` (the King visits you), `/bosses castle` (he pulls you into his castle), `/bosses darklord` (you have lost and get the first compass), `/bosses help` (you get the second compass), `/bosses fight` (the last fight; also `fight king2`, `fight universal`, `fight end`), `/bosses skip` (the enemies in the last fight lose their health), `/bosses reset`. `/locate structure cosmicwizard:dark_castle` finds the Dark Lord's castle in the Nether.
+For the story (needs cheats): `/bosses king` (the King visits you), `/bosses castle` (he pulls you into his castle), `/bosses darklord` (you have lost and get the first compass), `/bosses help` (you get the second compass), `/bosses fight` (the last fight; also `fight king2`, `fight universal`, `fight end`, `fight last`), `/bosses skip` (the enemies in the last fight lose their health), `/bosses reset`. `/locate structure cosmicwizard:dark_castle` finds the Dark Lord's castle in the Nether.
 
 | Command | What it does |
 |---|---|
@@ -261,6 +263,11 @@ They are in the normal **Adventure** tab:
 - **Maybe You Need Some Help** ("Maybe the Dark Lord will help you?"): the King Wizard has thrown you out of his castle.
 
 ## Changes
+**2.2.0**
+- The six Wizards share the work: Power, Time and Reality attack you; Magic, Space and Soul attack the Dark Lord
+- When the Universal King Wizard has 50% left, the Dark Lord stabs him with all of his strength (40%), and the King kills him for it. The last 10% are yours
+- His castle stays empty after that (`/bosses reset` brings him back)
+
 **2.1.0**
 - The last fight: the King Wizard, the Sentinel King (4x bigger), The Universal King Wizard and his six Wizards, in a new arena
 - The Dark Lord: 800 health, 11 new attacks, a fire shield, and an army. In the last fight he fights for you

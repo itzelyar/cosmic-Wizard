@@ -81,6 +81,7 @@ public class RoyalWizard extends CosmicWizard {
     private double limit;            // his health can't go below this part of it. Then FinalFight decides
     private boolean scene;           // he only talks and watches, nobody can hurt him
     private Vec3 scenePlace;
+    private LivingEntity sceneLook;  // whom he looks at, null = the nearest player
     private Own own, lastOwn;
     private Vec3 spot;
     private double angle;
@@ -192,6 +193,7 @@ public class RoyalWizard extends CosmicWizard {
     public void watch(Vec3 place) {
         this.scene = true;
         this.scenePlace = place;
+        this.sceneLook = null;
         if (this.level() instanceof ServerLevel level && this.attack != Attack.NONE) this.stopEverything(level);
         this.setWizardPose(this.restPose());
     }
@@ -207,6 +209,15 @@ public class RoyalWizard extends CosmicWizard {
         }
         if (enemy != null) this.startFight(level, enemy);
         this.home = KingRealm.ARENA;
+    }
+
+    /** For a scene: he is exactly here now, and looks at somebody. */
+    public void act(Vec3 place, int pose, LivingEntity look) {
+        this.scenePlace = place;
+        this.sceneLook = look;
+        this.setDeltaMovement(Vec3.ZERO);
+        this.setPos(place.x, place.y, place.z);
+        this.setWizardPose(pose);
     }
 
     public boolean isWatching() { return this.scene; }
@@ -266,7 +277,7 @@ public class RoyalWizard extends CosmicWizard {
         if (kind != Kind.POWER && kind != Kind.SPACE) return false;
         if (this.tickCount % 10 == 0) this.refreshBossBarPlayers(level);
         this.bossBar.setProgress(this.getHealth() / this.getMaxHealth());
-        LivingEntity target = this.nearest(level);
+        LivingEntity target = this.findTarget(level);
         this.setTarget(target);
         if (target == null) {
             this.setDeltaMovement(this.getDeltaMovement().multiply(0.5, 1.0, 0.5));
@@ -275,6 +286,20 @@ public class RoyalWizard extends CosmicWizard {
         if (kind == Kind.POWER) this.tickPower(level, target);
         else this.tickSpace(level, target);
         return true;
+    }
+
+    /** Magic, Space and Soul fight against the Dark Lord. Power, Time and Reality (and the King) come for you. */
+    @Override
+    LivingEntity findTarget(ServerLevel level) {
+        Kind kind = this.kind();
+        if (kind == Kind.MAGIC || kind == Kind.SPACE || kind == Kind.SOUL) {
+            DarkLord lord = DarkLord.inTheArena(level, this.position());
+            if (lord != null) {
+                if (this.getTarget() != lord) this.setTarget(lord);
+                return lord;
+            }
+        }
+        return kind == Kind.POWER || kind == Kind.SPACE ? this.nearest(level) : super.findTarget(level);
     }
 
     private LivingEntity nearest(ServerLevel level) {
@@ -290,7 +315,7 @@ public class RoyalWizard extends CosmicWizard {
         this.bossBar.setProgress(Mth.clamp(this.getHealth() / this.getMaxHealth(), 0.0F, 1.0F));
         this.setNoGravity(true);
         this.flyTo(this.scenePlace.add(0.0, Math.sin(this.tickCount * 0.07) * 0.2, 0.0), 0.8);
-        LivingEntity player = this.nearest(level);
+        LivingEntity player = this.sceneLook != null && !this.sceneLook.isRemoved() ? this.sceneLook : this.nearest(level);
         if (player != null) this.face(player);
     }
 

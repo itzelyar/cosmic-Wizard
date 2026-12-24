@@ -5,6 +5,7 @@ import com.cosmicwizard.CosmicWizardMod;
 import com.cosmicwizard.ModAdvancements;
 import com.cosmicwizard.ModSounds;
 import com.cosmicwizard.entity.CosmicWizard;
+import com.cosmicwizard.entity.DarkLord;
 import com.cosmicwizard.entity.DarkSoldier;
 import com.cosmicwizard.entity.LostArmor;
 import com.cosmicwizard.entity.RoyalWizard;
@@ -37,16 +38,18 @@ import java.util.List;
  *  CHANGE     he turns into The Universal King Wizard
  *  UNIVERSAL  when he has lost a quarter, he calls...
  *  SIX        ...his six strongest Wizards. As long as The Cosmic Time Wizard lives, he brings the others back
- *  LAST       the rest of him
+ *  LAST       he comes back himself. When only half of his health is left...
+ *  STAB       ...the Dark Lord stabs him with all of his strength (40%), and the King kills him for it
+ *  FINISH     the last 10%, and you are alone
  *  END        you have won
  *
  * If you die, you are thrown out of the empire with all of your things, and the King waits for you. What you have already
- * done counts: after the Sentinel King, the first form and the six Wizards the fight goes on from there.
+ * done counts: after the Sentinel King, the first form, the six Wizards and the death of the Dark Lord the fight goes on from there.
  */
 public final class FinalFight {
     private FinalFight() {}
 
-    private static final int NOTHING = 0, HELLO = 1, KING = 2, SENTINEL = 3, KING_2 = 4, CHANGE = 5, UNIVERSAL = 6, SIX = 7, LAST = 8, END = 9;
+    private static final int NOTHING = 0, HELLO = 1, KING = 2, SENTINEL = 3, KING_2 = 4, CHANGE = 5, UNIVERSAL = 6, SIX = 7, LAST = 8, END = 9, STAB = 10, FINISH = 11;
     private static final RoyalWizard.Kind[] KINDS = {RoyalWizard.Kind.SOUL, RoyalWizard.Kind.POWER, RoyalWizard.Kind.TIME,
             RoyalWizard.Kind.MAGIC, RoyalWizard.Kind.REALITY, RoyalWizard.Kind.SPACE};
     private static final int TIME_WIZARD = 2;
@@ -68,7 +71,7 @@ public final class FinalFight {
     public static boolean isRunning() { return phase != NOTHING; }
 
     /** Not only talking. */
-    public static boolean isBattle() { return phase == KING || phase == SENTINEL || phase >= KING_2 && phase != CHANGE && phase != END; }
+    public static boolean isBattle() { return phase == KING || phase == SENTINEL || phase >= KING_2 && phase != CHANGE && phase != END && phase != STAB; }
 
     /** Everybody the Dark Lord and his army should fight against right now. */
     public static List<LivingEntity> enemies(ServerLevel level) {
@@ -130,6 +133,11 @@ public final class FinalFight {
             }
             case SIX -> tickSix(level, players);
             case LAST -> {
+                if (isGone(king)) end(level);
+                else if (king.isAtLimit()) beginStab();
+            }
+            case STAB -> tickStab(level, players);
+            case FINISH -> {
                 if (isGone(king)) end(level);
             }
             default -> tickEnd(level, players);
@@ -198,6 +206,7 @@ public final class FinalFight {
         king = RoyalWizard.appear(level, start >= 2 ? RoyalWizard.Kind.UNIVERSAL : RoyalWizard.Kind.KING, ABOVE, KingRealm.ARENA_START);
         if (start == 1) king.setHealth(king.getMaxHealth() * 0.5F);
         if (start == 3) king.setHealth(king.getMaxHealth() * 0.75F);
+        if (start >= 4) king.setHealth(king.getMaxHealth() * LEFT);
         next(HELLO);
     }
 
@@ -206,8 +215,8 @@ public final class FinalFight {
         if (start > 0 || heard) {
             if (time == 10) say(players, "again", color, 60);
             if (time < 80) return;
-            next(start == 0 ? KING : start == 1 ? KING_2 : start == 2 ? UNIVERSAL : LAST);
-            king.fight(level, start == 0 ? 0.5 : start == 1 ? 0.002 : start == 2 ? 0.75 : 0.0);
+            next(start == 0 ? KING : start == 1 ? KING_2 : start == 2 ? UNIVERSAL : start == 3 ? LAST : FINISH);
+            king.fight(level, start == 0 ? 0.5 : start == 1 ? 0.002 : start == 2 ? 0.75 : start == 3 ? 0.5 : 0.0);
             return;
         }
         if (time == 20) say(players, "1", color, 75);
@@ -346,7 +355,129 @@ public final class FinalFight {
         remember(players, 3);
         say(players, "8", king.kind().color, 70);
         next(LAST);
-        if (!isGone(king)) king.fight(level, 0.0);
+        if (!isGone(king)) king.fight(level, 0.5);
+    }
+
+    // ------------------------------------------------------------------ the last deed of the Dark Lord
+
+    /** So much of the King is left after it. */
+    private static final float LEFT = 0.1F;
+    private static final Vec3 MIDDLE = KingRealm.ARENA.add(0.0, 0.3, 0.0);
+    private static final Vec3 RUN_FROM = KingRealm.ARENA.add(0.0, 0.0, 13.0), AT_HIM = KingRealm.ARENA.add(0.0, 0.1, 2.0), LANDS = KingRealm.ARENA.add(0.0, 0.0, 28.0);
+    private static DarkLord lord;
+
+    private static void beginStab() {
+        king.watch(MIDDLE);
+        king.pose(CosmicWizard.POSE_STAGGER);
+        lord = null;
+        next(STAB);
+    }
+
+    /** From here to there, p = 0 to 1, in a curve this high. */
+    private static Vec3 way(Vec3 from, Vec3 to, double p, double high) {
+        p = Math.min(1.0, Math.max(0.0, p));
+        return from.add(to.subtract(from).scale(p)).add(0.0, high * 4.0 * p * (1.0 - p), 0.0);
+    }
+
+    private static void tickStab(ServerLevel level, List<ServerPlayer> players) {
+        if (time < 12) return; // the King flies to the middle
+        if (time <= 268 && (lord == null || lord.isRemoved())) { // after that he is dead
+            lord = DarkLord.inTheArena(level, KingRealm.ARENA);
+            if (lord == null) { // he comes to his player by himself, see Story
+                if (time < 60) time = 11;
+                return;
+            }
+            if (time > 12) time = 12;
+        }
+        Vec3 chest = king.getBoundingBox().getCenter();
+        int fire = LORD, violet = king.kind().color;
+        if (time <= 60) { // all of his fire goes into his sword
+            if (time == 12) {
+                king.cloud(level, 60);
+                say(players, "stab.1", fire, 60);
+                level.sendParticles(ParticleTypes.LARGE_SMOKE, lord.getX(), lord.getY() + 1.0, lord.getZ(), 40, 0.4, 0.8, 0.4, 0.02);
+                ModSounds.play(level, RUN_FROM, ModSounds.FIRE_CHARGE, 3.0F, 0.5F);
+            }
+            king.act(MIDDLE, CosmicWizard.POSE_STAGGER, lord);
+            lord.act(RUN_FROM, DarkLord.POSE_STAB_READY, chest);
+            double r = 3.5 * (1.0 - time % 12 / 12.0) + 0.4;
+            for (int i = 0; i < 12; i++) {
+                double a = time * 0.3 + i * Math.PI / 6.0;
+                level.sendParticles(ParticleTypes.FLAME, RUN_FROM.x + Math.cos(a) * r, RUN_FROM.y + 0.3 + i * 0.15, RUN_FROM.z + Math.sin(a) * r, 1, 0.0, 0.0, 0.0, 0.0);
+            }
+            return;
+        }
+        if (time <= 70) { // he runs
+            Vec3 at = way(RUN_FROM, AT_HIM, (time - 60) / 10.0, 0.0);
+            lord.act(at, DarkLord.POSE_STAB, chest);
+            level.sendParticles(ParticleTypes.FLAME, at.x, at.y + 1.0, at.z, 25, 0.3, 0.6, 0.3, 0.03);
+            if (time < 70) return;
+            ModSounds.play(level, chest, ModSounds.STEAL_STAB, 4.0F, 0.5F);
+            ModSounds.play(level, chest, ModSounds.FIRE_EXPLODE, 3.0F, 0.6F);
+            level.sendParticles(ParticleTypes.EXPLOSION, chest.x, chest.y, chest.z, 6, 0.6, 0.6, 0.6, 0.0);
+        }
+        if (time <= 150) { // the sword is in him, and his health goes from 50% to 10%
+            king.act(MIDDLE, CosmicWizard.POSE_STAGGER, lord);
+            lord.act(AT_HIM, DarkLord.POSE_STAB, chest);
+            king.setHealth(king.getMaxHealth() * (0.5F - (0.5F - LEFT) * (time - 70) / 80.0F));
+            level.sendParticles(ParticleTypes.FLAME, chest.x, chest.y, chest.z, 14, 0.3, 0.4, 0.3, 0.12);
+            level.sendParticles(ParticleTypes.END_ROD, chest.x, chest.y, chest.z, 4, 0.3, 0.4, 0.3, 0.2);
+            if (time == 80) say(players, "stab.2", fire, 65);
+            if (time % 16 == 0) ModSounds.play(level, chest, ModSounds.FIRE_SHOOT, 2.0F, 0.6F + (time - 70) * 0.005F);
+            return;
+        }
+        if (time < 185) { // the King has enough
+            king.act(MIDDLE, time < 172 ? CosmicWizard.POSE_LAST_STAND : CosmicWizard.POSE_FISTS_READY, lord);
+            lord.act(AT_HIM, DarkLord.POSE_STAB, chest);
+            king.swirl(level, time);
+            if (time == 152) {
+                say(players, "stab.3", violet, 45);
+                ModSounds.play(level, chest, ModSounds.LAST_STAND, 4.0F, 0.6F);
+            }
+            return;
+        }
+        if (time <= 207) { // he throws him away
+            if (time == 185) {
+                king.act(MIDDLE, CosmicWizard.POSE_PUNCH, lord);
+                level.sendParticles(ParticleTypes.EXPLOSION, AT_HIM.x, AT_HIM.y + 1.3, AT_HIM.z, 6, 0.5, 0.5, 0.5, 0.0);
+                ModSounds.play(level, chest, ModSounds.PUNCH_HIT, 4.0F, 0.6F);
+            }
+            Vec3 at = way(AT_HIM, LANDS, (time - 185) / 22.0, 7.0);
+            lord.act(at, DarkLord.POSE_LEAP, chest);
+            level.sendParticles(ParticleTypes.LARGE_SMOKE, at.x, at.y + 1.0, at.z, 6, 0.2, 0.3, 0.2, 0.01);
+            if (time == 207) ModSounds.play(level, at, ModSounds.COLLAPSE, 2.0F, 0.9F);
+            return;
+        }
+        if (time < 262) { // he can't stand up anymore
+            lord.act(LANDS, DarkLord.POSE_KNEEL, chest);
+            king.act(MIDDLE, time < 235 ? CosmicWizard.POSE_FLOAT : CosmicWizard.POSE_FISTS_READY, lord);
+            if (time == 212) say(players, "stab.4", fire, 45);
+            if (time == 235) ModSounds.play(level, chest, ModSounds.FIST_CHARGE, 4.0F, 0.5F);
+            return;
+        }
+        if (time <= 268) { // with full speed
+            Vec3 at = way(MIDDLE, LANDS.add(0.0, 0.3, -1.6), (time - 261) / 7.0, 0.0);
+            king.act(at, time < 268 ? CosmicWizard.POSE_DASH : CosmicWizard.POSE_PUNCH, lord);
+            lord.act(LANDS, DarkLord.POSE_KNEEL, chest);
+            level.sendParticles(ParticleTypes.END_ROD, at.x, at.y + 1.6, at.z, 40, 0.5, 0.8, 0.5, 0.05);
+            if (time == 262) ModSounds.play(level, at, ModSounds.PORTAL_TRAVEL, 4.0F, 1.6F);
+            if (time < 268) return;
+            ModSounds.play(level, at, ModSounds.PUNCH_HIT, 5.0F, 0.4F);
+            theLordDies(level, players);
+        }
+        if (time == 290) say(players, "stab.5", violet, 60);
+        if (time == 275) king.watch(LANDS.add(0.0, 3.0, -6.0));
+        if (time < 350) return;
+        next(FINISH);
+        king.fight(level, 0.0);
+    }
+
+    private static void theLordDies(ServerLevel level, List<ServerPlayer> players) {
+        remember(players, 4); // first this, or he would come back to them
+        if (lord != null && !lord.isRemoved()) lord.fallInBattle(level);
+        lord = null;
+        for (DarkLord other : level.getEntitiesOfClass(DarkLord.class, Story.around(KingRealm.ARENA, 90.0))) other.discard(); // every player has his own, but there is only one
+        king.setHealth(king.getMaxHealth() * LEFT);
     }
 
     // ------------------------------------------------------------------ you have won
@@ -360,8 +491,8 @@ public final class FinalFight {
         if (time == 1) {
             for (ServerPlayer player : players) Story.setStage(player, Story.WON);
         }
-        if (time == 90) say(players, "won.1", LORD, 75);
-        if (time == 175) say(players, "won.2", LORD, 90);
+        if (time == 90) say(players, "won.1", 0xFFD85A, 75);
+        if (time == 175 && Story.isLordDead(players.get(0))) say(players, "won.2", 0xFFD85A, 90);
         if (time == 275) say(players, "won.3", LORD, 90);
         if (time == 120) {
             for (ServerPlayer player : players) {
@@ -389,6 +520,7 @@ public final class FinalFight {
         time = wait = empty = lineLeft = 0;
         king = null;
         sentinel = null;
+        lord = null;
         for (int i = 0; i < 6; i++) {
             SIX_WIZARDS[i] = null;
             REWIND[i] = 0;
@@ -446,7 +578,7 @@ public final class FinalFight {
     /** For testing: hurts whoever is the most important enemy right now. */
     public static void skip(ServerLevel level) {
         for (LivingEntity e : enemies(level)) {
-            if (e instanceof RoyalWizard wizard && wizard == king) wizard.setHealth(phase == KING ? wizard.getMaxHealth() * 0.5F : phase == UNIVERSAL ? wizard.getMaxHealth() * 0.75F : 1.0F);
+            if (e instanceof RoyalWizard wizard && wizard == king) wizard.setHealth(phase == KING || phase == LAST ? wizard.getMaxHealth() * 0.5F : phase == UNIVERSAL ? wizard.getMaxHealth() * 0.75F : 1.0F);
             else e.setHealth(1.0F);
         }
     }
