@@ -18,6 +18,8 @@ public final class ModAdvancements {
     public static final String BIG_MANSION = "big_mansion";
     /** "Strange World": you have beaten his very last form, The Cosmic Soul Wizard. The advancement only says "Kill the Wizard". */
     public static final String KILL_THE_WIZARD = "kill_the_wizard";
+    /** "Maybe You Need Some Help": the King Wizard has thrown you out of his castle. */
+    public static final String NEED_HELP = "need_help";
     /** The name of the only criterion in the files. It was "done" in 1.8.0, where the Cosmic Wizard was enough. */
     private static final String DONE = "beaten";
 
@@ -30,6 +32,10 @@ public final class ModAdvancements {
         for (ServerPlayer player : level.players()) {
             if (!player.isSpectator() && player.position().distanceTo(place) <= range) give(level, player, name);
         }
+    }
+
+    public static void giveTo(ServerPlayer player, String name) {
+        if (player.level() instanceof ServerLevel level) give(level, player, name);
     }
 
     private static void give(ServerLevel level, ServerPlayer player, String name) {

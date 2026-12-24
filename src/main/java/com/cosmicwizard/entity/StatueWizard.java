@@ -4,6 +4,7 @@ import com.cosmicwizard.Config;
 import com.cosmicwizard.CosmicWizardMod;
 import com.cosmicwizard.ModAdvancements;
 import com.cosmicwizard.ModSounds;
+import com.cosmicwizard.story.Story;
 import com.cosmicwizard.portal.PortalTravel;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
@@ -230,6 +231,7 @@ public class StatueWizard extends StatueMob {
             level.sendParticles(ParticleTypes.END_ROD, player.getX(), player.getY() + 1.0, player.getZ(), 60, 1.2, 1.2, 1.2, 0.12);
             ExperienceOrb.award(level, player.position(), 500);
         }
+        Story.onWizardBeaten(level, place); // the King Wizard has heard of it
     }
 
     private boolean isMasterAlive(ServerLevel level) {

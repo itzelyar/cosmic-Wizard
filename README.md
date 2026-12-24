@@ -1,6 +1,7 @@
-# Cosmic Wizard
+# The Bosses
+(It was called "Cosmic Wizard" before 2.0. The id is still `cosmicwizard`, so your worlds, items and config keep working.)
 
-A Forge mod for **Minecraft 26.2** (Forge **65.1.10**, Java 25). It adds a boss with two phases, the mansion he lives in, his statues that come to life, **The Cosmic Soul Wizard** who is made of their dust, the **Star Portal Core** and the **Cosmic Staff**.
+A Forge mod for **Minecraft 26.2** (Forge **65.1.10**, Java 25). It adds a boss with two phases, the mansion he lives in, his statues that come to life, **The Cosmic Soul Wizard** who is made of their dust, the **Star Portal Core** and the **Cosmic Staff**. After that a story begins, with **The King Wizard** and **The Dark Lord**.
 
 **The whole story:** The Wizard → The Cosmic Wizard → 6 stone Wizards and the Sentinel → their cosmic dust circles in the middle of the hall → **The Cosmic Soul Wizard** → his last 32 stone Wizards.
 
@@ -80,6 +81,28 @@ If he punches you into another dimension, his helpers turn to dust and come out 
 
 He drops **2-6 Cosmic Dust**, a **Nether Star**, 2-4 netherite ingots, 8-16 diamonds, 1-2 enchanted golden apples, 4-8 echo shards and even more experience.
 
+## The story: The King Wizard and The Dark Lord
+1. **The visit.** When The Cosmic Soul Wizard and all of his stone Wizards are dead, a star portal opens and **The King Wizard** comes out: "Oh well, you killed one of my Wizards. Can you kill 4 more so we can fight?" Then he goes back.
+2. **Four more Wizards.** Beat 4 more (whole fights, in other mansions or with a spawn egg). The game counts them for every player.
+3. **His castle.** 8 seconds after the last one a portal opens below you, and you fall into the courtyard of his huge castle between the stars. Nothing you do can hurt him, and he shows you all of his power. You always keep half a heart, you lose nothing, and in the end he throws you back to where you were. You get the advancement **Maybe You Need Some Help**.
+4. **The compass.** Trade with **piglins** in the Nether: every tenth gold ingot also brings the **Compass of the Dark Lord**. It leads you to his castle.
+5. **The Dark Lord.** His right arm is fire, and in his left hand is his sword. He asks who you are and what you want:
+   - *"...and I want to fight you"*: beat him, and he asks why you are doing this. Say you want his **sword** and you get it, or say *"Because I want to"* and you get experience.
+   - *"...and I want you to help me kill the King Wizard"*: beat him, and he helps you.
+   
+   You can come back and talk to him again (right-click), so you can do both. He gives up when a fifth of his health is left.
+6. **The way.** He gives you the **Compass to the King Wizard**. Right-click opens a portal to the **star road** for both of you. While you walk to the castle he tells you what the King has done to him. Right-click there brings you home.
+7. **They meet again.** Go into the throne hall with him. To be continued...
+
+| The Dark Lord (400 health) | What happens | What you can do |
+|---|---|---|
+| **Sword** | 3 hits, 15 damage each | A shield blocks them |
+| **Fire punch** | A line of fire, then he flies at you: 12 damage and you burn | Jump aside |
+| **Fire breath** | 2 seconds of fire, 4 damage each time | Run around him, he turns slowly |
+| **Lava** | 5 burning rings on the ground, then lava shoots up: 12 damage | Leave the rings |
+
+**Sword of the Dark Lord:** 15 damage, netherite, every sword enchantment fits.
+
 ## Cosmic Staff
 Craft it with what the Cosmic Soul Wizard drops:
 
@@ -94,7 +117,7 @@ Craft it with what the Cosmic Soul Wizard drops:
 | Spell | What it does | Ready again after |
 |---|---|---|
 | **Ice Prison** | Freezes every enemy within 3 blocks of the place you look at for 5 seconds (6 damage). They can't do anything: no walking, attacking, shooting, teleporting or exploding. You can hit them through the ice. Bosses can't be frozen. | 6 s |
-| **Super Fireball** | A huge fireball: 40 damage, and 20 for every enemy in the big explosion. It never breaks blocks. | 2 s |
+| **Super Fireball** | A huge fireball: 40 damage, and 20 for every enemy in the big explosion. It never breaks blocks, but it sets the ground on fire. | 2 s |
 | **Golden Shield** | Click once: the shield is there for **5 seconds**, and you can **use your other spells** behind it. Click again to put it away earlier. If you take another item it disappears. It blocks everything from all sides and breaks after 4 hits, or more if the hits are weak. | 5 s after it is gone |
 | **Lightning Storm** | 6 bolts in a row, 10 damage each. They follow the place you look at and find enemies near it. | 8 s |
 | **Stone Wizards** | 8 stone Wizards fight for you (40 health, 10 damage). After 32 seconds they disappear. | when all of them are dead or gone |
@@ -135,6 +158,8 @@ The core has a 10 second cooldown and 100 uses. Repair it with **Echo Shards** i
 The mansion spawns in new chunks in plains, sunflower plains, meadows, forests (normal, flower, birch, old birch, dark), cherry groves, savannas, snowy plains and taigas. It has the great hall with the 6 Wizard statues and the Sentinel, a library, a bedroom, a laboratory, a star room, an observatory tower and a small turret, with **6 loot chests**.
 
 ## Commands for testing
+For the story (needs cheats): `/bosses king` (the King visits you), `/bosses castle` (he pulls you into his castle), `/bosses darklord` (you have lost and get the first compass), `/bosses help` (you get the second compass), `/bosses reset`. `/locate structure cosmicwizard:dark_castle` finds the Dark Lord's castle in the Nether.
+
 | Command | What it does |
 |---|---|
 | `/summon cosmicwizard:cosmic_wizard` | summon the boss |
@@ -179,6 +204,7 @@ Start the game once with the mod, then open **`config/cosmicwizard-common.toml`*
 | The Cosmic Soul Wizard | `[soul_wizard]` | `enabled` (true), `health` (300), `pauseFactor` (0.6), `barColor` (RED) |
 | **His stone Wizards** | `[soul_wizard]` | `stoneWizards` (4, 8, 16, 32), `atDamagePercent` (0, 50, 75, 95), `stoneWizardHealth` (20) |
 | His Sentinel | `[soul_wizard]` | `buildsSentinels` (true), `sentinelCooldownSeconds` (35), `sentinelHealth` (80), `sentinelFistDamage` (40), `sentinelShockwaveDamage` (20) |
+| **The story** | `[story]` | `wizardsForTheKing` (4), `secondsUntilTheKingPullsYou` (8), `piglinCompassChance` (0.1), `darkLordHealth` (400), `darkLordSwordDamage` (15), `darkLordFireDamage` (12) |
 | **Cosmic Staff** | `[cosmic_staff]` | damage, cooldown and size of every spell, `maximumDust` (4) and what every dust adds, `shieldSeconds` (5), `keepAfterSlamPercent` (10), `stars` (3), `stepDamageFactor` (2), `stoneWizards` (8), `maximumStoneWizards` (64), `stoneWizardSeconds` (32), `shieldStrength` (100) |
 | Star Portal Core | `[star_portal_core]` | `cooldownSeconds` (10), `durabilityPerPortal` (1, 0 = never wears out), `portalSeconds` (30), `blockedDimensions` (empty) |
 
@@ -205,6 +231,9 @@ Is your computer too slow for 32 stone Wizards? Change `stoneWizards`, for examp
 | `entity/CosmicEnergy`, `Shockwave`, `FlyingWeapon` | the golden lights, the shockwave, your stolen weapon in the air |
 | `entity/Magic` | small tools they all share, and the golden colors |
 | `entity/StarPortal`, `portal/PortalTravel` | the star portals, safe landing, destinations |
+| `story/Story` | how far every player is in the story |
+| `story/KingRealm` | the King's empire: builds the castle and the star road |
+| `entity/KingWizard`, `entity/DarkLord` | the two themselves. `client/DialogScreen` is the conversation |
 | `entity/IcePrison`, `CosmicFireball`, `CosmicBlock`, `StarBolt` | what he conjures |
 | `item/CosmicStaffItem`, `StaffSpell`, `StaffPower` | the staff: selected spell, cooldowns, and how strong it is with Cosmic Dust |
 | `entity/StaffMagic`, `StaffShield` | what the spells of the staff do |
@@ -214,11 +243,18 @@ Is your computer too slow for 32 stone Wizards? Change `stoneWizards`, for examp
 | `client/` | models, renderers, the golden shield and the menu |
 
 ## Advancements
-Both are in the normal **Adventure** tab:
+They are in the normal **Adventure** tab:
 - **Big Mansion?** ("Find the Wizard's Mansion"): walk into his mansion.
 - **Strange World** ("Kill the Wizard"): comes after it, a challenge with **5000 experience points**. You get it when his very last form dies, The Cosmic Soul Wizard. Everybody within 96 blocks gets it.
 
+- **Maybe You Need Some Help** ("Maybe the Dark Lord will help you?"): the King Wizard has thrown you out of his castle.
+
 ## Changes
+**2.0.0**
+- New name: **The Bosses**.
+- The story of **The King Wizard** and **The Dark Lord**: two castles, two compasses, conversations with two answers, the star road, the Sword of the Dark Lord.
+- The super fireball sets the ground on fire (`fireballMakesFire`).
+
 **1.9.0**
 - Advancements in the Adventure tab: **Big Mansion?** and after it **Strange World**, now a challenge with 5000 experience points.
 - The Cosmic Staff is weaker: at most 4 Cosmic Dust, a shield for 5 seconds, 6 lightning bolts, one slam per pick up, and every dust adds less.

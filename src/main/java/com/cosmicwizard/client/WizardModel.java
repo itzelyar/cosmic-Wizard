@@ -174,8 +174,9 @@ public class WizardModel extends HumanoidModel<WizardRenderState> {
         this.crown.visible = cosmic;
         this.halo.visible = cosmic;
         this.orbit.visible = cosmic;
-        this.soulHalo.visible = state.soul;
-        this.soulOrbit.visible = state.soul;
+        this.soulHalo.visible = state.soul || state.king;
+        if (state.king) this.crown.xScale = this.crown.yScale = this.crown.zScale = 1.3F;
+        this.soulOrbit.visible = state.soul || state.king;
         this.rightLeg.visible = !cosmic;
         this.leftLeg.visible = !cosmic;
         boolean fists = (state.poseTo >= CosmicWizard.POSE_FISTS_READY && state.poseTo <= CosmicWizard.POSE_FIST_LEFT)

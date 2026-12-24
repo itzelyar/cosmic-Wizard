@@ -1,0 +1,25 @@
+{
+  "parent": "cosmicwizard:kill_the_wizard",
+  "display": {
+    "icon": {
+      "id": "cosmicwizard:dark_lord_compass"
+    },
+    "title": {
+      "translate": "advancement.cosmicwizard.need_help.title"
+    },
+    "description": {
+      "translate": "advancement.cosmicwizard.need_help.description"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "beaten": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "beaten"
+    ]
+  ]
+}

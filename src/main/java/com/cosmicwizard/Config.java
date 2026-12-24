@@ -352,6 +352,9 @@ public final class Config {
     public static final ForgeConfigSpec.DoubleValue STAFF_FIREBALL_DAMAGE = B
             .comment("Super fireball: damage of a direct hit. Everybody else in the explosion gets half")
             .defineInRange("fireballDamage", 40.0, 0.0, 1000.0);
+    public static final ForgeConfigSpec.BooleanValue STAFF_FIREBALL_FIRE = B
+            .comment("The super fireball sets the ground around its explosion on fire")
+            .define("fireballMakesFire", true);
     public static final ForgeConfigSpec.DoubleValue STAFF_FIREBALL_RADIUS = B
             .comment("How big the explosion is (it never breaks blocks)")
             .defineInRange("fireballRadius", 4.5, 0.5, 16.0);
@@ -469,6 +472,27 @@ public final class Config {
     public static final ForgeConfigSpec.IntValue DUST_STARS = B
             .comment("Stars of the star shower")
             .defineInRange("moreStarsPerDust", 1, 0, 40);
+    static { B.pop(); }
+
+    static { B.comment("The story: the King Wizard and the Dark Lord").push("story"); }
+    public static final ForgeConfigSpec.IntValue KING_WIZARDS = B
+            .comment("So many more Wizards (whole fights, until The Cosmic Soul Wizard and all of his stone Wizards are dead) the King Wizard wants before he fights you")
+            .defineInRange("wizardsForTheKing", 4, 1, 100);
+    public static final ForgeConfigSpec.DoubleValue BARTER_CHANCE = B
+            .comment("How often piglins give you the Compass of the Dark Lord for a gold ingot (0.1 = every tenth time)")
+            .defineInRange("piglinCompassChance", 0.1, 0.0, 1.0);
+    public static final ForgeConfigSpec.DoubleValue LORD_HEALTH = B
+            .comment("Health of the Dark Lord (20 = like a player). He gives up when only a fifth is left")
+            .defineInRange("darkLordHealth", 400.0, 10.0, 1000.0);
+    public static final ForgeConfigSpec.DoubleValue LORD_SWORD_DAMAGE = B
+            .comment("Damage of his sword when he hits you with it")
+            .defineInRange("darkLordSwordDamage", 15.0, 0.0, 1000.0);
+    public static final ForgeConfigSpec.DoubleValue LORD_FIRE_DAMAGE = B
+            .comment("Damage of his fire arm: the punch and the lava that shoots out of the ground")
+            .defineInRange("darkLordFireDamage", 12.0, 0.0, 1000.0);
+    public static final ForgeConfigSpec.IntValue REALM_TIME = B
+            .comment("Seconds you have after your last fight for the King, until he pulls you into his castle (time to pick up your things)")
+            .defineInRange("secondsUntilTheKingPullsYou", 8, 0, 600);
     static { B.pop(); }
 
     public static final ForgeConfigSpec SPEC = B.build();

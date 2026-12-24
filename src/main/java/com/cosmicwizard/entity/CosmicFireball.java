@@ -4,6 +4,7 @@ import com.cosmicwizard.Config;
 import com.cosmicwizard.CosmicWizardMod;
 import com.cosmicwizard.ModDamage;
 import com.cosmicwizard.ModSounds;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -16,6 +17,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.ThrowableProjectile;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -106,6 +108,7 @@ public class CosmicFireball extends ThrowableProjectile {
         IcePrison.shatterNear(level, c, 2.0);
         ModSounds.play(level, c, ModSounds.FIRE_EXPLODE, 2.0F, 1.0F);
         if (player != null) {
+            if (Config.STAFF_FIREBALL_FIRE.get()) makeFire(level, c, 3);
             level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, c.x, c.y, c.z, 1, 0.0, 0.0, 0.0, 0.0);
             level.sendParticles(ParticleTypes.FLAME, c.x, c.y, c.z, 130, 0.8, 0.8, 0.8, 0.28);
             level.sendParticles(Magic.dust(Magic.GOLD, 2.0F), c.x, c.y, c.z, 60, radius * 0.5, radius * 0.4, radius * 0.5, 0.0);
@@ -114,6 +117,22 @@ public class CosmicFireball extends ThrowableProjectile {
         level.sendParticles(ParticleTypes.FLAME, c.x, c.y, c.z, 70, 0.5, 0.5, 0.5, 0.16);
         level.sendParticles(ParticleTypes.LARGE_SMOKE, c.x, c.y, c.z, 15, 0.6, 0.6, 0.6, 0.03);
         this.discard();
+    }
+
+    /** Sets the ground around it on fire. Fire only burns where there is a solid block below it. */
+    private static void makeFire(ServerLevel level, Vec3 c, int radius) {
+        BlockPos middle = BlockPos.containing(c);
+        for (int x = -radius; x <= radius; x++) {
+            for (int z = -radius; z <= radius; z++) {
+                if (x * x + z * z > radius * radius + 1 || level.getRandom().nextInt(100) >= 60) continue;
+                for (int y = 2; y >= -3; y--) {
+                    BlockPos pos = middle.offset(x, y, z);
+                    if (!level.getBlockState(pos).isAir() || !Magic.isSolid(level, pos.below())) continue;
+                    level.setBlockAndUpdate(pos, Blocks.FIRE.defaultBlockState());
+                    break;
+                }
+            }
+        }
     }
 
     private void burn(ServerLevel level, Entity e, float damage) {

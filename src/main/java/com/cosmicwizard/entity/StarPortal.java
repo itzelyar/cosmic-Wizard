@@ -36,6 +36,9 @@ public class StarPortal extends Entity {
     /** True while it shrinks away. */
     private static final EntityDataAccessor<Boolean> DATA_CLOSING = SynchedEntityData.defineId(StarPortal.class, EntityDataSerializers.BOOLEAN);
 
+    /** True if it lies on the ground like a hole. Only decoration. */
+    private static final EntityDataAccessor<Boolean> DATA_FLAT = SynchedEntityData.defineId(StarPortal.class, EntityDataSerializers.BOOLEAN);
+
     public static final int OPEN_TICKS = 12;
     public static final int CLOSE_TICKS = 10;
     /** You can walk in a bit before the last inner star is open. */
@@ -76,6 +79,13 @@ public class StarPortal extends Entity {
         Vec3 c = portal.center();
         ModSounds.play(level, c, ModSounds.PORTAL_OPEN, size < 0.8F ? 0.6F : 1.4F, size < 0.8F ? 1.7F : 1.1F);
         level.sendParticles(ParticleTypes.END_ROD, c.x, c.y, c.z, (int) (24 * size), 0.6 * size, 0.7 * size, 0.6 * size, 0.06);
+        return portal;
+    }
+
+    /** A star that lies on the ground (or in the sky). It doesn't do anything by itself, see story/Story. */
+    public static StarPortal openOnTheGround(ServerLevel level, Vec3 middle, float size, int life) {
+        StarPortal portal = open(level, middle, 0.0F, size, null, Vec3.ZERO, 0.0F, life);
+        portal.entityData.set(DATA_FLAT, true);
         return portal;
     }
 
@@ -264,6 +274,10 @@ public class StarPortal extends Entity {
         Vec3 c = this.center(), out = this.facing();
         for (int i = 0; i < 3; i++) {
             float[] p = StarShape.randomEdgePoint(this.random);
+            if (this.isFlat()) {
+                this.level().addParticle(new DustParticleOptions(this.random.nextInt(4) == 0 ? LIGHT_BLUE : BLUE, 1.0F), getX() + p[0] * size, getY() + 0.1, getZ() + p[1] * size, 0.0, 0.05, 0.0);
+                continue;
+            }
             double x = c.x + out.z * p[0] * size, y = c.y + p[1] * size, z = c.z - out.x * p[0] * size;
             this.level().addParticle(new DustParticleOptions(this.random.nextInt(4) == 0 ? LIGHT_BLUE : BLUE, 0.8F), x, y, z, 0.0, 0.0, 0.0);
             if (this.random.nextInt(8) == 0) {
@@ -276,6 +290,8 @@ public class StarPortal extends Entity {
     // ------------------------------------------------------------------ small helpers
 
     public float getSize() { return this.entityData.get(DATA_SIZE); }
+
+    public boolean isFlat() { return this.entityData.get(DATA_FLAT); }
 
     public boolean isClosing() { return this.entityData.get(DATA_CLOSING); }
 
@@ -296,6 +312,7 @@ public class StarPortal extends Entity {
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         builder.define(DATA_SIZE, 1.0F);
         builder.define(DATA_CLOSING, false);
+        builder.define(DATA_FLAT, false);
     }
 
     @Override
@@ -306,6 +323,7 @@ public class StarPortal extends Entity {
         out.putDouble("TargetZ", this.target.z);
         out.putDouble("TargetYRot", this.targetYRot);
         out.putDouble("Size", this.getSize());
+        out.putBoolean("Flat", this.isFlat());
         out.putInt("Life", this.life);
         out.putInt("WayBackLife", this.wayBackLife);
         out.putBoolean("WayBackOpened", this.wayBackOpened);
@@ -321,6 +339,7 @@ public class StarPortal extends Entity {
         this.target = new Vec3(in.getDoubleOr("TargetX", 0.0), in.getDoubleOr("TargetY", 0.0), in.getDoubleOr("TargetZ", 0.0));
         this.targetYRot = (float) in.getDoubleOr("TargetYRot", 0.0);
         this.entityData.set(DATA_SIZE, (float) in.getDoubleOr("Size", 1.0));
+        this.entityData.set(DATA_FLAT, in.getBooleanOr("Flat", false));
         this.life = in.getIntOr("Life", 200);
         if (this.life == 0) this.life = 1; // it was just closing when the game was closed
         this.wayBackLife = in.getIntOr("WayBackLife", 0);

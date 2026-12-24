@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "cosmicwizard:item/dark_lord_compass",
+    "layer1": "cosmicwizard:item/needle_01"
+  }
+}

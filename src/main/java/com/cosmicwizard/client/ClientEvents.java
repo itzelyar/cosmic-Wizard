@@ -17,6 +17,7 @@ public final class ClientEvents {
     @SubscribeEvent
     public static void onRegisterLayers(EntityRenderersEvent.RegisterLayerDefinitions event) {
         event.registerLayerDefinition(WizardModel.LAYER, WizardModel::createBodyLayer);
+        event.registerLayerDefinition(DarkLordModel.LAYER, DarkLordModel::createBodyLayer);
         event.registerLayerDefinition(SentinelModel.LAYER, SentinelModel::createBodyLayer);
         event.registerLayerDefinition(IcePrisonRenderer.IceModel.LAYER, IcePrisonRenderer.IceModel::createBodyLayer);
     }
@@ -28,6 +29,8 @@ public final class ClientEvents {
         event.registerEntityRenderer(CosmicWizardMod.SENTINEL.get(), SentinelRenderer::new);
         event.registerEntityRenderer(CosmicWizardMod.SOUL_WIZARD.get(), WizardRenderer::new);
         event.registerEntityRenderer(CosmicWizardMod.GROUND_SENTINEL.get(), GroundSentinelRenderer::new);
+        event.registerEntityRenderer(CosmicWizardMod.KING_WIZARD.get(), KingWizardRenderer::new);
+        event.registerEntityRenderer(CosmicWizardMod.DARK_LORD.get(), DarkLordRenderer::new);
         event.registerEntityRenderer(CosmicWizardMod.COSMIC_DUST.get(), CosmicDustRenderer::new);
         event.registerEntityRenderer(CosmicWizardMod.SHOCKWAVE.get(), ShockwaveRenderer::new);
         event.registerEntityRenderer(CosmicWizardMod.FLYING_WEAPON.get(), FlyingWeaponRenderer::new);

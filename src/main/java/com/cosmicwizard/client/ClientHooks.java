@@ -1,5 +1,6 @@
 package com.cosmicwizard.client;
 
+import com.cosmicwizard.network.DialogPacket;
 import com.cosmicwizard.network.OpenCorePacket;
 import net.minecraft.client.Minecraft;
 
@@ -9,5 +10,9 @@ public final class ClientHooks {
 
     public static void openCoreScreen(OpenCorePacket message) {
         Minecraft.getInstance().gui.setScreen(new StarPortalScreen(message));
+    }
+
+    public static void openDialog(DialogPacket message) {
+        Minecraft.getInstance().gui.setScreen(new DialogScreen(message));
     }
 }

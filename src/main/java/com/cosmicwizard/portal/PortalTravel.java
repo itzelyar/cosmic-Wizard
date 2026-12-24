@@ -2,6 +2,7 @@ package com.cosmicwizard.portal;
 
 import com.cosmicwizard.Config;
 import com.cosmicwizard.entity.CosmicWizard;
+import com.cosmicwizard.story.KingRealm;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
@@ -100,6 +101,7 @@ public final class PortalTravel {
 
     /** Is the Star Portal Core allowed to go there? (config: blockedDimensions) */
     public static boolean coreMayReach(ServerLevel level) {
+        if (KingRealm.isHere(level)) return false; // only the King's compass goes there
         String id = level.dimension().identifier().toString();
         for (String blocked : Config.CORE_BLOCKED_DIMENSIONS.get()) {
             if (blocked.trim().equals(id)) return false;

@@ -33,6 +33,9 @@ public class WizardRenderState extends HumanoidRenderState {
     /** 1 = full of energy, 0 = he has given everything away and you can hardly see him. */
     public float energy = 1.0F;
 
+    /** True for the King Wizard: two halos and a bigger crown. */
+    public boolean king;
+
     /** True for the Wizard statues: they have a normal wooden staff. */
     public boolean statue;
     /** Statues: still made of stone, so nothing moves. */

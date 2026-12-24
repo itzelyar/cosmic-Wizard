@@ -24,6 +24,9 @@ public final class ModDamage {
     public static final ResourceKey<DamageType> SHOCKWAVE = key("shockwave");
     public static final ResourceKey<DamageType> SENTINEL_FIST = key("sentinel_fist");
 
+    public static final ResourceKey<DamageType> KING = key("king");
+    public static final ResourceKey<DamageType> LAVA = key("lava");
+
     private static ResourceKey<DamageType> key(String name) {
         return ResourceKey.create(Registries.DAMAGE_TYPE, CosmicWizardMod.id(name));
     }

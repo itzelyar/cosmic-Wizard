@@ -30,6 +30,7 @@ public class StarPortalRenderer extends EntityRenderer<StarPortal, StarPortalRen
 
     public static class State extends EntityRenderState {
         public float yRot, size, open;
+        public boolean flat;
     }
 
     public StarPortalRenderer(EntityRendererProvider.Context context) {
@@ -47,6 +48,7 @@ public class StarPortalRenderer extends EntityRenderer<StarPortal, StarPortalRen
         super.extractRenderState(portal, state, partialTick);
         state.yRot = portal.getYRot();
         state.size = portal.getSize();
+        state.flat = portal.isFlat();
         state.open = portal.isClosing()
                 ? 1.0F - Mth.clamp((portal.closingTicks + partialTick) / StarPortal.CLOSE_TICKS, 0.0F, 1.0F)
                 : Mth.clamp((portal.tickCount + partialTick) / StarPortal.OPEN_TICKS, 0.0F, 1.0F);
@@ -59,8 +61,13 @@ public class StarPortalRenderer extends EntityRenderer<StarPortal, StarPortalRen
         if (scale > 0.01F) {
             float age = state.ageInTicks;
             poseStack.pushPose();
-            poseStack.translate(0.0F, StarShape.CENTER_Y * state.size, 0.0F);
-            poseStack.mulPose(Axis.YP.rotationDegrees(-state.yRot));
+            if (state.flat) { // lies on the ground
+                poseStack.translate(0.0F, 0.06F, 0.0F);
+                poseStack.mulPose(Axis.XP.rotationDegrees(90.0F));
+            } else {
+                poseStack.translate(0.0F, StarShape.CENTER_Y * state.size, 0.0F);
+                poseStack.mulPose(Axis.YP.rotationDegrees(-state.yRot));
+            }
             poseStack.mulPose(Axis.ZP.rotationDegrees((1.0F - open) * 216.0F)); // spins while it opens and closes
             poseStack.scale(scale, scale, scale);
             star(poseStack, collector, 1, SWIRL, age * 0.05F, 1.0F, 1.0F);
