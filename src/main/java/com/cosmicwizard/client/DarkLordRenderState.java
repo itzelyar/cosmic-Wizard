@@ -10,4 +10,6 @@ public class DarkLordRenderState extends HumanoidRenderState {
     public float kneel;
     /** 1 = his fire arm burns brighter because he is about to use it. */
     public float fire;
+    /** A soldier of his army: no fire. */
+    public boolean soldier;
 }

@@ -31,6 +31,12 @@ public class DarkLordModel extends HumanoidModel<DarkLordRenderState> {
             {0.35F, 0.0F, 0.0F, 0.3F, 0.0F, 0.0F, -0.2F, 0.0F, 0.3F, -1.05F, 0.2F, 0.05F, 1.35F, 0.0F, 0.05F, -0.9F, 0.0F, -0.05F, 1.95F, 0.0F, 0.0F}, // KNEEL
             {0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, -0.75F, -0.35F, 0.15F, -0.25F, 0.0F, -0.18F, 0.0F, 0.0F, 0.04F, 0.0F, 0.0F, -0.04F, 1.35F, 0.0F, 0.1F}, // TALK
             {-0.05F, 0.2F, 0.0F, 0.0F, 0.25F, 0.0F, 0.1F, 0.0F, 0.2F, -1.5F, 0.1F, 0.0F, 0.1F, 0.0F, 0.05F, -0.1F, 0.0F, -0.05F, 1.57F, 0.0F, 0.0F}, // POINT
+            {0.0F, 0.0F, 0.0F, 0.1F, -0.35F, 0.0F, -1.75F, 0.1F, 0.0F, 0.45F, 0.0F, -0.35F, 0.3F, 0.0F, 0.05F, -0.3F, 0.0F, -0.05F, 1.3F, 0.0F, 0.1F}, // GRAB
+            {0.0F, 0.0F, 0.0F, 0.0F, -0.5F, 0.0F, -1.6F, 0.35F, 0.0F, 0.75F, -0.1F, -0.25F, 0.35F, 0.0F, 0.05F, -0.35F, 0.0F, -0.05F, 0.82F, 0.0F, 0.0F}, // STAB_READY
+            {0.1F, 0.0F, 0.0F, 0.3F, 0.6F, 0.0F, -0.6F, 0.0F, 0.5F, -1.45F, -0.35F, 0.0F, -0.4F, 0.0F, 0.05F, 0.45F, 0.0F, -0.05F, 3.0F, 0.0F, 0.0F}, // STAB
+            {0.1F, 0.0F, 0.0F, 0.15F, 0.0F, 0.0F, -0.3F, 0.0F, 1.45F, -1.35F, -1.2F, -0.25F, 0.3F, 0.0F, 0.12F, -0.3F, 0.0F, -0.12F, 2.95F, 0.0F, 0.0F}, // SPIN
+            {0.1F, 0.0F, 0.0F, 0.0F, 0.15F, 0.0F, -1.3F, -0.75F, 0.0F, -1.1F, 0.75F, 0.0F, 0.12F, 0.0F, 0.08F, -0.12F, 0.0F, -0.08F, 0.4F, 0.0F, -0.9F}, // SHIELD
+            {0.2F, 0.0F, 0.0F, 0.25F, 0.0F, 0.0F, -2.3F, 0.0F, 0.55F, -2.7F, 0.0F, -0.35F, 0.7F, 0.0F, 0.05F, -0.5F, 0.0F, -0.05F, 0.4F, 0.0F, 0.0F}, // LEAP
     };
     private static final int HEAD = 0, BODY = 3, RIGHT_ARM = 6, LEFT_ARM = 9, RIGHT_LEG = 12, LEFT_LEG = 15, SWORD = 18;
     /** So far his body sinks down when he is on his knee (in pixels). */
@@ -144,6 +150,7 @@ public class DarkLordModel extends HumanoidModel<DarkLordRenderState> {
         this.head.y += down;
         this.body.y += down;
         this.rightArm.y = this.leftArm.y = 2.0F + down;
+        this.flames.visible = this.fireArm.visible = !state.soldier;
         // the fire is never still, the cape blows behind him when he runs
         this.horn.zRot = -0.15F;
         this.cape.xRot = 0.14F + speed * 0.55F + Mth.sin(age * 0.09F) * 0.03F;

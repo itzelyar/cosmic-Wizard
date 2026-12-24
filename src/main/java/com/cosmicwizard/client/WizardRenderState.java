@@ -7,6 +7,8 @@ import net.minecraft.world.phys.Vec3;
 /** Everything the renderer needs to know about the Wizard (or one of his statues) for one frame. */
 public class WizardRenderState extends HumanoidRenderState {
     public int phase = CosmicWizard.PHASE_ONE;
+    /** Which one of the King's Wizards this is (RoyalWizard.Kind), -1 = none of them. */
+    public int royal = -1;
     /** Ticks since the transformation began (only while he transforms). */
     public float change;
     public int poseFrom, poseTo;
@@ -35,6 +37,8 @@ public class WizardRenderState extends HumanoidRenderState {
 
     /** True for the King Wizard: two halos and a bigger crown. */
     public boolean king;
+    /** True for The Cosmic Power Wizard: he can't fly, he stands on his legs and has no halo. */
+    public boolean legs;
 
     /** True for the Wizard statues: they have a normal wooden staff. */
     public boolean statue;

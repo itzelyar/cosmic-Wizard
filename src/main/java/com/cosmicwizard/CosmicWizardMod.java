@@ -12,6 +12,10 @@ import com.cosmicwizard.entity.IcePrison;
 import com.cosmicwizard.entity.KingWizard;
 import com.cosmicwizard.entity.Sentinel;
 import com.cosmicwizard.entity.Shockwave;
+import com.cosmicwizard.entity.DarkSoldier;
+import com.cosmicwizard.entity.LostArmor;
+import com.cosmicwizard.entity.RoyalWizard;
+import com.cosmicwizard.entity.SentinelKing;
 import com.cosmicwizard.entity.SoulWizard;
 import com.cosmicwizard.entity.StaffMagic;
 import com.cosmicwizard.entity.StaffShield;
@@ -24,10 +28,12 @@ import com.cosmicwizard.item.StoryCompassItem;
 import com.cosmicwizard.network.Network;
 import com.cosmicwizard.story.BarterModifier;
 import com.cosmicwizard.story.BossesCommand;
+import com.cosmicwizard.story.FinalFight;
 import com.cosmicwizard.story.Story;
 import com.mojang.logging.LogUtils;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.item.CreativeModeTabs;
@@ -43,7 +49,10 @@ import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.BuildCreativeModeTabContentsEvent;
 import net.minecraftforge.event.entity.EntityAttributeCreationEvent;
 import net.minecraftforge.event.entity.living.LivingAttackEvent;
+import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.server.ServerStoppingEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.config.ModConfig;
 import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
@@ -213,6 +222,33 @@ public final class CosmicWizardMod {
                     .clientTrackingRange(12)
                     .build(ENTITIES.key("dark_lord")));
 
+    /** The King Wizard in the last fight, and his six strongest Wizards. story/FinalFight calls them, they are never saved. */
+    public static final RegistryObject<EntityType<RoyalWizard>> ROYAL_WIZARD = ENTITIES.register("royal_wizard",
+            () -> EntityType.Builder.of(RoyalWizard::new, MobCategory.MONSTER)
+                    .sized(0.7F, 1.95F)
+                    .fireImmune()
+                    .noSave()
+                    .clientTrackingRange(12)
+                    .build(ENTITIES.key("royal_wizard")));
+
+    /** Four times as big as a Sentinel. */
+    public static final RegistryObject<EntityType<SentinelKing>> SENTINEL_KING = ENTITIES.register("sentinel_king",
+            () -> EntityType.Builder.of(SentinelKing::new, MobCategory.MONSTER)
+                    .sized(1.7F, 3.1F)
+                    .fireImmune()
+                    .noSave()
+                    .clientTrackingRange(16)
+                    .build(ENTITIES.key("sentinel_king")));
+
+    /** The army of the Dark Lord. */
+    public static final RegistryObject<EntityType<DarkSoldier>> DARK_SOLDIER = ENTITIES.register("dark_soldier",
+            () -> EntityType.Builder.of(DarkSoldier::new, MobCategory.MONSTER)
+                    .sized(0.7F, 1.95F)
+                    .fireImmune()
+                    .noSave()
+                    .clientTrackingRange(10)
+                    .build(ENTITIES.key("dark_soldier")));
+
     /** Lets piglins give you the Compass of the Dark Lord. */
     public static final DeferredRegister<MapCodec<? extends IGlobalLootModifier>> LOOT_MODIFIERS =
             DeferredRegister.create(ForgeRegistries.Keys.GLOBAL_LOOT_MODIFIER_SERIALIZERS, MODID);
@@ -305,12 +341,21 @@ public final class CosmicWizardMod {
             e.put(SOUL_WIZARD.get(), SoulWizard.createAttributes().build());
             e.put(KING_WIZARD.get(), KingWizard.createAttributes().build());
             e.put(DARK_LORD.get(), DarkLord.createAttributes().build());
+            e.put(ROYAL_WIZARD.get(), RoyalWizard.createAttributes().build());
+            e.put(SENTINEL_KING.get(), SentinelKing.createAttributes().build());
+            e.put(DARK_SOLDIER.get(), DarkSoldier.createAttributes().build());
             e.put(GROUND_SENTINEL.get(), GroundSentinel.createAttributes().build());
         });
         AnvilUpdateEvent.BUS.addListener((Consumer<AnvilUpdateEvent>) CosmicStaffItem::onAnvil);
         LivingAttackEvent.BUS.addListener((Predicate<LivingAttackEvent>) StaffMagic::onAttack);
         LivingHurtEvent.BUS.addListener((Consumer<LivingHurtEvent>) StaffMagic::onHurt);
+        LivingHurtEvent.BUS.addListener((Consumer<LivingHurtEvent>) FinalFight::onHurt);
         LivingHurtEvent.BUS.addListener((Consumer<LivingHurtEvent>) Story::onHurt);
+        LivingDeathEvent.BUS.addListener((Predicate<LivingDeathEvent>) FinalFight::onDeath);
+        PlayerEvent.PlayerLoggedOutEvent.BUS.addListener(event -> {
+            if (event.getEntity() instanceof ServerPlayer player) FinalFight.onLeave(player);
+        });
+        ServerStoppingEvent.BUS.addListener(event -> LostArmor.giveEverythingBack());
         TickEvent.PlayerTickEvent.Post.BUS.addListener(Story::onPlayerTick);
         TickEvent.ServerTickEvent.Post.BUS.addListener(Story::onServerTick);
         RegisterCommandsEvent.BUS.addListener(BossesCommand::register);

@@ -1,0 +1,25 @@
+{
+  "parent": "cosmicwizard:need_help",
+  "display": {
+    "icon": {
+      "id": "minecraft:nether_star"
+    },
+    "title": {
+      "translate": "advancement.cosmicwizard.universal.title"
+    },
+    "description": {
+      "translate": "advancement.cosmicwizard.universal.description"
+    },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "beaten": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "beaten"
+    ]
+  ]
+}

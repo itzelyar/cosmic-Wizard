@@ -70,7 +70,7 @@ public class Sentinel extends StatueMob {
 
     private enum Attack { NONE, ROAR, SLAM, FIST, LEAP, DIG }
 
-    private final ServerBossEvent bossBar;
+    final ServerBossEvent bossBar;
     private Attack attack = Attack.NONE;
     private int attackTicks;
     private int pause = 20;
@@ -149,6 +149,11 @@ public class Sentinel extends StatueMob {
     double waveReach() { return Config.SHOCKWAVE_RADIUS.get(); }
 
     boolean hasBossBar() { return true; }
+
+    BossEvent.BossBarColor barColor() { return Config.SENTINEL_BAR_COLOR.get(); }
+
+    /** Nothing can hurt it while it roars or while it is below the ground. */
+    boolean isBusy() { return this.attack == Attack.DIG || this.attack == Attack.ROAR; }
 
     // ------------------------------------------------------------------ waking up
 
@@ -510,7 +515,7 @@ public class Sentinel extends StatueMob {
 
     @Override
     public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
-        if (this.isAwake() && (this.attack == Attack.DIG || this.attack == Attack.ROAR) && source.getEntity() != null) return false;
+        if (this.isAwake() && this.isBusy() && source.getEntity() != null) return false;
         boolean stuck = this.getStatuePose() == POSE_SLAM_DOWN; // its core is open
         return super.hurtServer(level, source, stuck ? amount * 1.5F : amount);
     }
@@ -550,7 +555,7 @@ public class Sentinel extends StatueMob {
     // ------------------------------------------------------------------ boss bar and sounds
 
     private void refreshBossBar(ServerLevel level) {
-        this.bossBar.setColor(Config.SENTINEL_BAR_COLOR.get());
+        this.bossBar.setColor(this.barColor());
         List<ServerPlayer> inRange = new ArrayList<>();
         for (ServerPlayer player : level.players()) {
             if (player.isAlive() && player.distanceToSqr(this) <= 64.0 * 64.0) inRange.add(player);

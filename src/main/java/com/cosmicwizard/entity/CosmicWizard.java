@@ -167,7 +167,8 @@ public class CosmicWizard extends Monster {
     // ------------------------------------------------------------------ server: the fight
 
     enum Attack { NONE, ICE, FIRE, LIGHTNING, BURST, BLOCKS, STAGGER, PUNCH, CHASE, GRAB, LUNGE, THROW, STEP, STARS, FISTS, STEAL, HOMECOMING,
-        WAVE, BUILD } // the last two: only the Cosmic Soul Wizard
+        WAVE, BUILD, // these two: only the Cosmic Soul Wizard
+        OWN }        // everything only the King Wizard and his strongest Wizards can do, see RoyalWizard
 
     /** A lightning strike that is about to happen. */
     private record Strike(Vec3 pos, int atTick) {}
@@ -317,6 +318,9 @@ public class CosmicWizard extends Monster {
     void afterHit(ServerLevel level) {
         if (this.mayStandUpAgain() && this.getHealth() <= Config.LAST_STAND_HEALTH.get()) this.startLastStand(level);
     }
+
+    /** He can punch you through a portal to another place. */
+    boolean mayPunchAway() { return !this.lastStand; } // the end happens in his mansion
 
     /** He is about to leave this place through a star. */
     void packUp(ServerLevel here) {}
@@ -605,14 +609,14 @@ public class CosmicWizard extends Monster {
     }
 
     /** He uses the shield in this phase. */
-    private boolean usesShield() {
+    boolean usesShield() {
         return this.getPhase() == PHASE_ONE || (this.flies() && Config.SHIELD_IN_PHASE_2.get());
     }
 
     /** Attacks that need his hands: he has to lower the shield. That's when you can hit him! */
     private boolean needsHands(Attack attack) {
         return switch (attack) {
-            case GRAB, FISTS, STEAL, PUNCH, CHASE, HOMECOMING, WAVE, BUILD -> true;
+            case GRAB, FISTS, STEAL, PUNCH, CHASE, HOMECOMING, WAVE, BUILD, OWN -> true;
             case LUNGE, THROW -> this.flies(); // in phase 1 he rams you with the shield
             default -> false;
         };
@@ -745,7 +749,7 @@ public class CosmicWizard extends Monster {
         lottery.add(Attack.GRAB, 8, this.grabPause <= 0 && distance < 14.0 && canBeMoved(target));
         lottery.add(Attack.FIRE, 7, true);
         lottery.add(Attack.FISTS, 6, distance < 15.0);
-        lottery.add(Attack.PUNCH, 6, this.punchPause <= 0 && distance < 16.0 && !this.lastStand); // the end happens in his mansion
+        lottery.add(Attack.PUNCH, 6, this.punchPause <= 0 && distance < 16.0 && this.mayPunchAway());
         lottery.add(Attack.STEAL, 5, this.stealPause <= 0 && distance < 11.0 && canSteal(target));
         lottery.add(Attack.BLOCKS, 4, true);
         lottery.add(Attack.STARS, 3, true);
@@ -2087,7 +2091,7 @@ public class CosmicWizard extends Monster {
     }
 
     /** The point where magic leaves his staff (phase 1) or his hand (phase 2). */
-    private Vec3 castingPoint() {
+    Vec3 castingPoint() {
         if (this.flies()) return this.position().add(this.getForward().scale(1.1)).add(this.sideways(-0.45)).add(0.0, 1.6, 0.0);
         return this.position().add(this.getForward().scale(1.3)).add(this.sideways(-0.45)).add(0.0, 2.1, 0.0);
     }
@@ -2103,7 +2107,7 @@ public class CosmicWizard extends Monster {
         return new Vec3(Mth.cos(angle) * amount, 0.0, Mth.sin(angle) * amount);
     }
 
-    private void strike(ServerLevel level, LivingEntity victim, float damage, Vec3 away, double push, double up) {
+    void strike(ServerLevel level, LivingEntity victim, float damage, Vec3 away, double push, double up) {
         if (!victim.hurtServer(level, this.damageSources().mobAttack(this), damage)) return;
         Vec3 dir = Magic.flat(away);
         victim.push(dir.x * push, up, dir.z * push);

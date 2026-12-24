@@ -172,13 +172,13 @@ public class WizardModel extends HumanoidModel<WizardRenderState> {
 
         // which parts exist right now
         this.crown.visible = cosmic;
-        this.halo.visible = cosmic;
-        this.orbit.visible = cosmic;
-        this.soulHalo.visible = state.soul || state.king;
+        this.halo.visible = cosmic && !state.legs;
+        this.orbit.visible = cosmic && !state.legs;
+        this.soulHalo.visible = (state.soul || state.king) && !state.legs;
         if (state.king) this.crown.xScale = this.crown.yScale = this.crown.zScale = 1.3F;
-        this.soulOrbit.visible = state.soul || state.king;
-        this.rightLeg.visible = !cosmic;
-        this.leftLeg.visible = !cosmic;
+        this.soulOrbit.visible = (state.soul || state.king) && !state.legs;
+        this.rightLeg.visible = !cosmic || state.legs;
+        this.leftLeg.visible = !cosmic || state.legs;
         boolean fists = (state.poseTo >= CosmicWizard.POSE_FISTS_READY && state.poseTo <= CosmicWizard.POSE_FIST_LEFT)
                 || state.poseTo == CosmicWizard.POSE_LIFT_LOW || state.poseTo == CosmicWizard.POSE_LIFT_HIGH;
         this.fist.visible = fists || state.poseTo == CosmicWizard.POSE_PUNCH_READY || state.poseTo == CosmicWizard.POSE_PUNCH;
@@ -233,7 +233,7 @@ public class WizardModel extends HumanoidModel<WizardRenderState> {
             this.orbit.yRot = age * 0.06F;
             this.orbit.y += Mth.sin(age * 0.1F) * 1.5F;
         }
-        if (state.soul) { // both turn the other way
+        if (state.soul || state.king) { // both turn the other way
             this.soulHalo.xScale = this.soulHalo.yScale = HALO_SIZE;
             this.soulHalo.zRot = 0.39F - age * 0.017F;
             this.soulOrbit.yRot = -age * 0.045F;

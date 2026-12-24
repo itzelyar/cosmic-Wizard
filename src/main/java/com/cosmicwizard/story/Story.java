@@ -6,6 +6,7 @@ import com.cosmicwizard.ModAdvancements;
 import com.cosmicwizard.ModSounds;
 import com.cosmicwizard.entity.DarkLord;
 import com.cosmicwizard.entity.KingWizard;
+import com.cosmicwizard.entity.LostArmor;
 import com.cosmicwizard.entity.StarPortal;
 import com.cosmicwizard.portal.PortalTravel;
 import net.minecraft.nbt.CompoundTag;
@@ -23,7 +24,9 @@ import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
 
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -34,12 +37,13 @@ import java.util.UUID;
  *              King's castle, loses, and gets thrown out
  *  BEATEN      needs the help of the Dark Lord (compass from piglins, castle in the Nether)
  *  ALLIED      the Dark Lord helps him, they go to the King's castle together
- *  MET         the King and the Dark Lord have met again. To be continued...
+ *  MET         the King and the Dark Lord have met again. The last fight, see {@link FinalFight}
+ *  WON         the King Wizard is dead
  */
 public final class Story {
     private Story() {}
 
-    public static final int NEW = 0, CHALLENGED = 1, BEATEN = 2, ALLIED = 3, MET = 4;
+    public static final int NEW = 0, CHALLENGED = 1, BEATEN = 2, ALLIED = 3, MET = 4, WON = 5;
 
     private static final String SAVED = "PlayerPersisted", MINE = "CosmicWizardStory";
     /** The star below you is open for so long before you fall. */
@@ -50,6 +54,7 @@ public final class Story {
     private static final Map<UUID, Integer> FALLING = new HashMap<>();
     private static final Map<UUID, Integer> SOFT_LANDING = new HashMap<>();
     private static final Map<UUID, Integer> CANT_DIE = new HashMap<>();
+    private static final Set<UUID> BEATEN_NOW = new HashSet<>();
 
     // ------------------------------------------------------------------ what is saved
 
@@ -78,6 +83,16 @@ public final class Story {
     public static int wayLine(ServerPlayer player) { return number(player, "WayLine"); }
 
     public static void setWayLine(ServerPlayer player, int line) { set(player, "WayLine", line); }
+
+    /** How far he is in the last fight: 1 the Sentinel King is dead, 2 The Universal King Wizard, 3 the six Wizards are dead. */
+    public static int finalStep(ServerPlayer player) { return number(player, "FinalStep"); }
+
+    /** He has already heard what the King says at the beginning of the last fight. */
+    static boolean hasHeard(ServerPlayer player) { return number(player, "FinalHeard") > 0; }
+
+    static void setHeard(ServerPlayer player) { set(player, "FinalHeard", 1); }
+
+    public static void setFinalStep(ServerPlayer player, int step) { set(player, "FinalStep", step); }
 
     /** Remembers where he is now: later he comes back to this place. */
     public static void rememberHome(ServerPlayer player) {
@@ -147,12 +162,18 @@ public final class Story {
 
     public static void onServerTick(TickEvent.ServerTickEvent.Post event) {
         KingRealm.tick(event.server());
+        FinalFight.tick(event.server());
     }
 
     public static void onPlayerTick(TickEvent.PlayerTickEvent.Post event) {
         if (!(event.player() instanceof ServerPlayer player) || !(player.level() instanceof ServerLevel level) || player.isSpectator()) return;
         UUID id = player.getUUID();
         int now = level.getServer().getTickCount();
+        LostArmor.tick(player);
+        if (BEATEN_NOW.remove(id)) {
+            if (KingRealm.isHere(level) && player.isAlive()) beatenByTheKing(player);
+            return;
+        }
         if (SOFT_LANDING.containsKey(id)) {
             player.resetFallDistance();
             if (now > SOFT_LANDING.get(id) || player.onGround() && now > SOFT_LANDING.get(id) - 390) SOFT_LANDING.remove(id);
@@ -231,23 +252,66 @@ public final class Story {
     private static void tickInRealm(ServerLevel realm, ServerPlayer player, int now) {
         if (!player.isAlive()) return;
         if (player.getY() < KingRealm.FLOOR - 45) { // fell off the road or the island
-            Vec3 back = stage(player) == CHALLENGED || player.getZ() < 0.0 ? KingRealm.COURT : KingRealm.ROAD_START;
+            Vec3 back = KingRealm.isInArena(player.position()) ? KingRealm.ARENA_START : stage(player) == CHALLENGED || player.getZ() < 0.0 ? KingRealm.COURT : KingRealm.ROAD_START;
             player.teleport(new TeleportTransition(realm, back.add(0.0, 0.1, 0.0), Vec3.ZERO, 180.0F, 0.0F, TeleportTransition.PLACE_PORTAL_TICKET));
             landSoftly(player);
             return;
         }
         if (player.tickCount % 10 != 0) return;
+        KingRealm.removeDragons(realm);
         int stage = stage(player);
         if (stage == CHALLENGED) {
             if (number(player, "Fought") > 0 && !KingWizard.isBusyWith(realm, player)) KingWizard.destroy(realm, player);
             return;
         }
-        if (player.position().distanceTo(KingRealm.THRONE) < 90.0) KingWizard.sitOnThrone(realm);
+        if (stage < MET && player.position().distanceTo(KingRealm.THRONE) < 90.0) KingWizard.sitOnThrone(realm);
         if (stage >= ALLIED) DarkLord.accompany(realm, player);
+    }
+
+    /** To the place where the last fight happens. */
+    public static void toTheArena(ServerPlayer player) {
+        ServerLevel realm = KingRealm.get(player.level().getServer());
+        if (realm == null) return;
+        rememberHome(player);
+        KingRealm.finish(realm);
+        KingRealm.finishArena(realm);
+        player.stopRiding();
+        ModSounds.play((ServerLevel) player.level(), player.position(), ModSounds.PORTAL_TRAVEL, 1.2F, 0.7F);
+        player.teleport(new TeleportTransition(realm, KingRealm.ARENA_START.add(0.0, 0.1, 0.0), Vec3.ZERO, 180.0F, 0.0F, TeleportTransition.PLACE_PORTAL_TICKET));
+        landSoftly(player);
+        ModSounds.play(realm, KingRealm.ARENA_START, ModSounds.PORTAL_TRAVEL, 1.2F, 0.7F);
+    }
+
+    /** In the next tick {@link #beatenByTheKing} happens. */
+    static void throwOutSoon(ServerPlayer player) {
+        keepAlive(player, 20);
+        BEATEN_NOW.add(player.getUUID());
+    }
+
+    /** He has lost the last fight: he is at home, alive, and can come back. */
+    private static void beatenByTheKing(ServerPlayer player) {
+        LostArmor.giveBack(player);
+        sendHome(player);
+        player.setHealth(player.getMaxHealth());
+        giveCompass(player);
+        player.sendOverlayMessage(Component.translatable("story.cosmicwizard.final.lost").withStyle(s -> s.withColor(0xE3A8FF)));
+    }
+
+    /** Only if he doesn't have one. */
+    public static void giveCompass(ServerPlayer player) {
+        for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
+            if (player.getInventory().getItem(i).is(CosmicWizardMod.KING_COMPASS.get())) return;
+        }
+        give(player, new ItemStack(CosmicWizardMod.KING_COMPASS.get()));
     }
 
     /** The King has shown him who is the strongest. */
     public static void throwOut(ServerPlayer player) {
+        sendHome(player);
+        lose(player);
+    }
+
+    private static void sendHome(ServerPlayer player) {
         PortalTravel.Destination home = home(player);
         ServerLevel from = (ServerLevel) player.level();
         ModSounds.play(from, player.position(), ModSounds.PORTAL_TRAVEL, 1.2F, 0.8F);
@@ -262,7 +326,6 @@ public final class Story {
         StarPortal.openOnTheGround(home.level(), spot.add(0.0, 0.05, 0.0), 1.2F, 40);
         player.setDeltaMovement(new Vec3(0.0, 0.55, 0.0));
         player.hurtMarked = true;
-        lose(player);
     }
 
     private static void lose(ServerPlayer player) {

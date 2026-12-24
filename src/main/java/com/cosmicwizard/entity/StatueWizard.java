@@ -4,6 +4,7 @@ import com.cosmicwizard.Config;
 import com.cosmicwizard.CosmicWizardMod;
 import com.cosmicwizard.ModAdvancements;
 import com.cosmicwizard.ModSounds;
+import com.cosmicwizard.story.KingRealm;
 import com.cosmicwizard.story.Story;
 import com.cosmicwizard.portal.PortalTravel;
 import net.minecraft.core.particles.BlockParticleOption;
@@ -110,7 +111,7 @@ public class StatueWizard extends StatueMob {
     }
 
     /** It comes out of the ground as stone and waits there for a piece of his energy. */
-    static StatueWizard call(ServerLevel level, Vec3 spot, Vec3 lookAt, SoulWizard master) {
+    static StatueWizard call(ServerLevel level, Vec3 spot, Vec3 lookAt, CosmicWizard master) {
         StatueWizard wizard = new StatueWizard(CosmicWizardMod.STATUE_WIZARD.get(), level);
         wizard.setMaster(master.getUUID());
         wizard.setBase(Attributes.MAX_HEALTH, Config.CALLED_WIZARD_HEALTH.get());
@@ -202,6 +203,7 @@ public class StatueWizard extends StatueMob {
 
     /** The Cosmic Soul Wizard is dead, but the ones he has called are still here. Tells you how many are left. */
     private void countTheRest(ServerLevel level) {
+        if (KingRealm.isHere(level)) return; // the last fight has its own end
         List<StatueWizard> others = level.getEntitiesOfClass(StatueWizard.class, this.getBoundingBox().inflate(80.0, 48.0, 80.0),
                 other -> other != this && this.getMaster().equals(other.getMaster()));
         int alive = 0;
@@ -235,7 +237,7 @@ public class StatueWizard extends StatueMob {
     }
 
     private boolean isMasterAlive(ServerLevel level) {
-        return level.getEntity(this.getMaster()) instanceof SoulWizard soul && soul.isAlive();
+        return level.getEntity(this.getMaster()) instanceof CosmicWizard wizard && wizard.isAlive();
     }
 
     // ------------------------------------------------------------------ fighting

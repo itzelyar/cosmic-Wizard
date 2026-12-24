@@ -94,7 +94,7 @@ public final class StaffMagic {
     /** Somebody you want to fight: monsters, and everybody who fights with you. Cows and villagers next to them stay safe. */
     static boolean isFoe(Player player, LivingEntity e) {
         if (!mayHurt(player, e)) return false;
-        if (e instanceof StoryMob) return e instanceof DarkLord lord && lord.isFighting(); // or your magic would start a fight with your friend
+        if (e instanceof StoryMob) return e instanceof DarkLord lord ? lord.isFighting() : e instanceof DarkSoldier soldier && soldier.isEnemy(); // or your magic would start a fight with your friend
         if (e == player.getLastHurtMob() || e == player.getLastHurtByMob()) return true;
         if (e instanceof Mob mob && mob.getTarget() != null
                 && (mob.getTarget() == player || mob.getTarget() instanceof StatueMob statue && statue.isFriendOf(player.getUUID()))) return true;

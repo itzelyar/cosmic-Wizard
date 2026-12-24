@@ -3,6 +3,7 @@ package com.cosmicwizard.client;
 import com.cosmicwizard.Config;
 import com.cosmicwizard.CosmicWizardMod;
 import com.cosmicwizard.entity.CosmicWizard;
+import com.cosmicwizard.entity.RoyalWizard;
 import com.cosmicwizard.entity.SoulWizard;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
@@ -37,6 +38,23 @@ public class WizardRenderer extends HumanoidMobRenderer<CosmicWizard, WizardRend
     private static final Identifier SOUL = CosmicWizardMod.id("textures/entity/cosmic_soul_wizard.png");
     private static final Identifier SOUL_GLOW = CosmicWizardMod.id("textures/entity/cosmic_soul_wizard_glow.png");
 
+    /** The King and his six Wizards, in the order of RoyalWizard.Kind. */
+    private static final Identifier[] ROYAL = skins(""), ROYAL_GLOW = skins("_glow");
+
+    private static Identifier[] skins(String end) {
+        RoyalWizard.Kind[] kinds = RoyalWizard.Kind.values();
+        Identifier[] skins = new Identifier[kinds.length];
+        for (int i = 0; i < kinds.length; i++) {
+            String name = switch (kinds[i]) {
+                case KING -> "king_wizard";
+                case SOUL -> "cosmic_soul_wizard";
+                default -> "royal_" + kinds[i].key();
+            };
+            skins[i] = CosmicWizardMod.id("textures/entity/" + name + end + ".png");
+        }
+        return skins;
+    }
+
     public WizardRenderer(EntityRendererProvider.Context context) {
         super(context, new WizardModel(context.bakeLayer(WizardModel.LAYER)), 0.5F);
         this.addLayer(new HumanoidArmorLayer<>(
@@ -61,6 +79,13 @@ public class WizardRenderer extends HumanoidMobRenderer<CosmicWizard, WizardRend
             state.soul = true;
             state.form = soul.getForm(partialTick);
             state.energy = soul.getEnergy();
+        }
+        if (wizard instanceof RoyalWizard royal) {
+            RoyalWizard.Kind kind = royal.kind();
+            state.royal = kind.ordinal();
+            state.soul = kind == RoyalWizard.Kind.SOUL;
+            state.king = kind != RoyalWizard.Kind.SOUL;
+            state.legs = kind == RoyalWizard.Kind.POWER;
         }
         state.poseFrom = wizard.poseFrom;
         state.poseTo = wizard.poseTo;
@@ -91,6 +116,7 @@ public class WizardRenderer extends HumanoidMobRenderer<CosmicWizard, WizardRend
 
     @Override
     public Identifier getTextureLocation(WizardRenderState state) {
+        if (state.royal >= 0) return ROYAL[state.royal];
         return state.soul ? SOUL : state.looksCosmic() ? COSMIC : WIZARD;
     }
 
@@ -179,7 +205,7 @@ public class WizardRenderer extends HumanoidMobRenderer<CosmicWizard, WizardRend
                         OverlayTexture.NO_OVERLAY, ARGB.white(solid(state)), null, state.outlineColor, null);
                 return;
             }
-            Identifier glow = state.looksCosmic() ? COSMIC_GLOW : WIZARD_GLOW;
+            Identifier glow = state.royal >= 0 ? ROYAL_GLOW[state.royal] : state.looksCosmic() ? COSMIC_GLOW : WIZARD_GLOW;
             collector.order(1).submitModel(this.getParentModel(), state, poseStack, RenderTypes.eyes(glow),
                     LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, state.outlineColor, null);
         }

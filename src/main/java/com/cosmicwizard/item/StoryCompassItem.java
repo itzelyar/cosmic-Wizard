@@ -104,7 +104,9 @@ public class StoryCompassItem extends Item {
             Story.rememberHome(player);
             KingRealm.finish(realm);
             DarkLord.leaveWith(here, player);
-            openInFront(here, player, realm, KingRealm.ROAD_START);
+            boolean lastFight = Story.stage(player) == Story.MET; // the King already waits for you
+            if (lastFight) KingRealm.finishArena(realm);
+            openInFront(here, player, realm, lastFight ? KingRealm.ARENA_START : KingRealm.ROAD_START);
         }
         player.getCooldowns().addCooldown(stack, 100);
         return InteractionResult.SUCCESS;

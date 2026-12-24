@@ -26,6 +26,9 @@ public final class ClientEvents {
     public static void onRegisterRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(CosmicWizardMod.COSMIC_WIZARD.get(), WizardRenderer::new);
         event.registerEntityRenderer(CosmicWizardMod.STATUE_WIZARD.get(), StatueWizardRenderer::new);
+        event.registerEntityRenderer(CosmicWizardMod.ROYAL_WIZARD.get(), WizardRenderer::new);
+        event.registerEntityRenderer(CosmicWizardMod.SENTINEL_KING.get(), SentinelKingRenderer::new);
+        event.registerEntityRenderer(CosmicWizardMod.DARK_SOLDIER.get(), DarkSoldierRenderer::new);
         event.registerEntityRenderer(CosmicWizardMod.SENTINEL.get(), SentinelRenderer::new);
         event.registerEntityRenderer(CosmicWizardMod.SOUL_WIZARD.get(), WizardRenderer::new);
         event.registerEntityRenderer(CosmicWizardMod.GROUND_SENTINEL.get(), GroundSentinelRenderer::new);

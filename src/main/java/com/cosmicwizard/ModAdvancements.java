@@ -20,6 +20,8 @@ public final class ModAdvancements {
     public static final String KILL_THE_WIZARD = "kill_the_wizard";
     /** "Maybe You Need Some Help": the King Wizard has thrown you out of his castle. */
     public static final String NEED_HELP = "need_help";
+    /** "Universal": you have beaten The Universal King Wizard. */
+    public static final String UNIVERSAL = "universal";
     /** The name of the only criterion in the files. It was "done" in 1.8.0, where the Cosmic Wizard was enough. */
     private static final String DONE = "beaten";
 

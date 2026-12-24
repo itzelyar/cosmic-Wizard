@@ -482,17 +482,89 @@ public final class Config {
             .comment("How often piglins give you the Compass of the Dark Lord for a gold ingot (0.1 = every tenth time)")
             .defineInRange("piglinCompassChance", 0.1, 0.0, 1.0);
     public static final ForgeConfigSpec.DoubleValue LORD_HEALTH = B
-            .comment("Health of the Dark Lord (20 = like a player). He gives up when only a fifth is left")
-            .defineInRange("darkLordHealth", 400.0, 10.0, 1000.0);
+            .comment("Health of the Dark Lord (The Cosmic Soul Wizard has 300). He gives up when only a fifth is left")
+            .defineInRange("lordHealth", 800.0, 10.0, 1000.0);
     public static final ForgeConfigSpec.DoubleValue LORD_SWORD_DAMAGE = B
             .comment("Damage of his sword when he hits you with it")
-            .defineInRange("darkLordSwordDamage", 15.0, 0.0, 1000.0);
+            .defineInRange("lordSwordDamage", 25.0, 0.0, 1000.0);
     public static final ForgeConfigSpec.DoubleValue LORD_FIRE_DAMAGE = B
-            .comment("Damage of his fire arm: the punch and the lava that shoots out of the ground")
-            .defineInRange("darkLordFireDamage", 12.0, 0.0, 1000.0);
+            .comment("Damage of his fire arm: the punch, and everything that burns")
+            .defineInRange("lordFireDamage", 20.0, 0.0, 1000.0);
+    public static final ForgeConfigSpec.DoubleValue LORD_STAB_DAMAGE = B
+            .comment("He holds you with his fire hand and stabs you with his sword")
+            .defineInRange("lordStabDamage", 40.0, 0.0, 1000.0);
+    public static final ForgeConfigSpec.DoubleValue LORD_HELLFIRE_DAMAGE = B
+            .comment("His strongest attack, only when he has lost more than half of his health. Hide behind a wall!")
+            .defineInRange("lordHellfireDamage", 60.0, 0.0, 1000.0);
+    public static final ForgeConfigSpec.DoubleValue LORD_ESCAPE = B
+            .comment("When he holds you, he lets go after you have done this much damage to him")
+            .defineInRange("lordEscapeDamage", 45.0, 0.1, 10000.0);
+    public static final ForgeConfigSpec.DoubleValue LORD_SHIELD_SECONDS = B
+            .comment("How long his fire shield stays. Nothing can hurt him as long as it is there")
+            .defineInRange("lordShieldSeconds", 4.0, 0.5, 60.0);
+    public static final ForgeConfigSpec.DoubleValue LORD_PAUSE = B
+            .comment("How long he waits between two attacks. 1.0 = like in version 2.0.0, 0.5 = half of it")
+            .defineInRange("lordPauseFactor", 0.5, 0.0, 5.0);
+    public static final ForgeConfigSpec.DoubleValue LORD_FRIEND_FACTOR = B
+            .comment("When he fights for you against the King Wizard, his attacks do this many times their normal damage")
+            .defineInRange("lordDamageAsFriend", 0.3, 0.0, 100.0);
+    public static final ForgeConfigSpec.IntValue LORD_SOLDIERS = B
+            .comment("So many soldiers stand in his castle. In the fight he calls so many more, three times. 0 = he has no army")
+            .defineInRange("lordSoldiers", 6, 0, 40);
+    public static final ForgeConfigSpec.DoubleValue SOLDIER_HEALTH = B
+            .comment("Health of each soldier")
+            .defineInRange("soldierHealth", 40.0, 1.0, 1000.0);
+    public static final ForgeConfigSpec.DoubleValue SOLDIER_DAMAGE = B
+            .comment("Damage of their swords")
+            .defineInRange("soldierDamage", 10.0, 0.0, 1000.0);
+    public static final ForgeConfigSpec.BooleanValue KING_BREAKS_ARMOR = B
+            .comment("true = when the King Wizard shows you his power, he really breaks your armor and pops all of your totems. It is gone after that!")
+            .define("kingBreaksArmorAndTotems", true);
     public static final ForgeConfigSpec.IntValue REALM_TIME = B
             .comment("Seconds you have after your last fight for the King, until he pulls you into his castle (time to pick up your things)")
             .defineInRange("secondsUntilTheKingPullsYou", 8, 0, 600);
+    static { B.pop(); }
+
+    static { B.comment("The last fight, in the arena of the King Wizard").push("final_fight"); }
+    public static final ForgeConfigSpec.DoubleValue KING_HEALTH = B
+            .comment("Health of the King Wizard")
+            .defineInRange("kingHealth", 700.0, 1.0, 1000.0);
+    public static final ForgeConfigSpec.DoubleValue SENTINEL_KING_HEALTH = B
+            .comment("Health of the Sentinel King (a normal Sentinel has 200)")
+            .defineInRange("sentinelKingHealth", 600.0, 1.0, 1000.0);
+    public static final ForgeConfigSpec.DoubleValue SENTINEL_KING_FIST = B
+            .comment("Damage when his fist lands right on you")
+            .defineInRange("sentinelKingFistDamage", 90.0, 0.0, 1000.0);
+    public static final ForgeConfigSpec.DoubleValue SENTINEL_KING_WAVE = B
+            .comment("Damage of his shockwave. Jump over it!")
+            .defineInRange("sentinelKingShockwaveDamage", 45.0, 0.0, 1000.0);
+    public static final ForgeConfigSpec.DoubleValue UNIVERSAL_HEALTH = B
+            .comment("Health of the Universal King Wizard (more than 1000 is not possible in Minecraft)")
+            .defineInRange("universalKingHealth", 1000.0, 1.0, 1000.0);
+    public static final ForgeConfigSpec.DoubleValue SIX_HEALTH = B
+            .comment("Health of each of his six Wizards")
+            .defineInRange("sixWizardsHealth", 200.0, 1.0, 1000.0);
+    public static final ForgeConfigSpec.DoubleValue KING_POWER = B
+            .comment("So much stronger are the attacks of the King (1.0 = like The Cosmic Soul Wizard)")
+            .defineInRange("kingDamageFactor", 1.3, 0.0, 100.0);
+    public static final ForgeConfigSpec.DoubleValue UNIVERSAL_POWER = B
+            .comment("The same for the Universal King Wizard")
+            .defineInRange("universalKingDamageFactor", 1.8, 0.0, 100.0);
+    public static final ForgeConfigSpec.DoubleValue SIX_POWER = B
+            .comment("The same for his six Wizards")
+            .defineInRange("sixWizardsDamageFactor", 1.0, 0.0, 100.0);
+    public static final ForgeConfigSpec.DoubleValue POWER_PUNCH = B
+            .comment("Damage of a punch of The Cosmic Power Wizard")
+            .defineInRange("powerWizardPunchDamage", 100.0, 0.0, 1000.0);
+    public static final ForgeConfigSpec.DoubleValue SPACE_HIT = B
+            .comment("Damage of each hit of The Cosmic Space Wizard")
+            .defineInRange("spaceWizardHitDamage", 12.0, 0.0, 1000.0);
+    public static final ForgeConfigSpec.DoubleValue REWIND_SECONDS = B
+            .comment("So many seconds after one of the six is dead The Cosmic Time Wizard turns back time and brings him back")
+            .defineInRange("rewindSeconds", 8.0, 1.0, 600.0);
+    public static final ForgeConfigSpec.DoubleValue MIRROR_SECONDS = B
+            .comment("The Cosmic Reality Wizard: so long your hits hurt you and not him. After that you have the same time to hit him")
+            .defineInRange("mirrorSeconds", 5.0, 0.5, 60.0);
     static { B.pop(); }
 
     public static final ForgeConfigSpec SPEC = B.build();

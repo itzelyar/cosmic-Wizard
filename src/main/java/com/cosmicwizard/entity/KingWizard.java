@@ -16,11 +16,14 @@ import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
@@ -91,7 +94,7 @@ public class KingWizard extends StoryMob {
         KingWizard king = create(level, DESTROY, KingRealm.KEEP_DOOR, 0.0F);
         king.victimId = player.getUUID();
         level.addFreshEntity(king);
-        Story.keepAlive(player, 700);
+        Story.keepAlive(player, 750);
     }
 
     public static void sitOnThrone(ServerLevel level) {
@@ -153,7 +156,7 @@ public class KingWizard extends StoryMob {
             return;
         }
         this.lost = 0;
-        if (this.time == 1) Story.keepAlive(v, 700);
+        if (this.time == 1) Story.keepAlive(v, 750);
         if (this.time < 90 && !v.onGround() && this.time > 20) this.time = 20; // still falling
         Vec3 body = v.getBoundingBox().getCenter(), to = v.position().subtract(this.position());
         this.turnTo(v.getEyePosition(), 20.0F);
@@ -176,6 +179,7 @@ public class KingWizard extends StoryMob {
                 this.setStoryPose(CosmicWizard.POSE_STARS);
                 this.say("king.stars", 60);
             }
+            case 150, 159, 168, 177 -> this.breakArmor(level, v, (this.time - 150) / 9); // one piece after the other
             case 192 -> { // 3: ice and fire
                 this.setStoryPose(CosmicWizard.POSE_ICE);
                 this.say("king.ice", 60);
@@ -206,20 +210,23 @@ public class KingWizard extends StoryMob {
                 Magic.ring(level, g, 2.5, ParticleTypes.END_ROD, 30);
                 this.play(ModSounds.GRAB_SLAM, 2.0F, 0.7F);
             }
+            case 332 -> this.say("king.totems", 55);
             case 330 -> {
                 this.setStoryPose(CosmicWizard.POSE_GRAB);
-                this.say("king.weak", 60);
             }
-            case 392 -> {
-                this.say("king.out", 60);
+            case 390 -> {
+                this.say("king.weak", 45);
+            }
+            case 436 -> {
+                this.say("king.out", 45);
                 StarPortal.open(level, v.position().subtract(Magic.flat(this.position().subtract(v.position())).scale(2.5)).subtract(0.0, 1.0, 0.0), this.getYRot() + 180.0F, 1.4F,
                         null, Vec3.ZERO, 0.0F, 50);
             }
-            case 416 -> {
+            case 460 -> {
                 this.setStoryPose(CosmicWizard.POSE_SLAM);
                 this.play(ModSounds.GRAB_THROW, 1.6F, 0.7F);
             }
-            case 422 -> {
+            case 466 -> {
                 Story.throwOut(v);
                 this.discard();
                 return;
@@ -241,12 +248,13 @@ public class KingWizard extends StoryMob {
         }
         if (this.time >= 284 && this.time < 306) this.hold(v, this.position().add(Magic.flat(to).scale(4.0)).add(0.0, (this.time - 284) * 0.16, 0.0), 0.6);
         if (this.time >= 306 && this.time < 316) Magic.drag(v, new Vec3(0.0, -1.6, 0.0));
-        if (this.time >= 330 && this.time < 416) {
+        if (this.time >= 336 && this.time < 460 && this.time % 3 == 0) this.popTotem(level, v);
+        if (this.time >= 330 && this.time < 460) {
             this.jumpCloser(v);
             this.hold(v, this.position().add(Magic.flat(to).scale(3.2)).add(0.0, 1.0, 0.0), 0.4);
         }
-        if (this.time >= 416) Magic.drag(v, Magic.flat(to).scale(1.3).add(0.0, 0.1, 0.0));
-        if (this.time >= 284 && this.time < 416 && this.time % 2 == 0) {
+        if (this.time >= 460) Magic.drag(v, Magic.flat(to).scale(1.3).add(0.0, 0.1, 0.0));
+        if (this.time >= 284 && this.time < 460 && this.time % 2 == 0) {
             Magic.beam(level, this.position().add(0.0, 1.9, 0.0), body, 0.8F, this.time);
         }
     }
@@ -259,6 +267,32 @@ public class KingWizard extends StoryMob {
         Vec3 c = v.getBoundingBox().getCenter();
         level.sendParticles(ParticleTypes.CRIT, c.x, c.y, c.z, 25, 0.4, 0.5, 0.4, 0.4);
         royalDust(level, c, 20);
+    }
+
+    /** Your armor really breaks. An elytra is no armor. */
+    private void breakArmor(ServerLevel level, ServerPlayer v, int piece) {
+        if (!Config.KING_BREAKS_ARMOR.get() || v.isCreative()) return;
+        EquipmentSlot slot = LostArmor.SLOTS[piece];
+        ItemStack stack = v.getItemBySlot(slot);
+        if (stack.isEmpty() || stack.is(Items.ELYTRA)) return;
+        level.broadcastEntityEvent(v, (byte) (49 + piece)); // the normal sound and the pieces of a broken helmet, chestplate...
+        v.setItemSlot(slot, ItemStack.EMPTY);
+        Vec3 c = v.getBoundingBox().getCenter();
+        level.sendParticles(ParticleTypes.CRIT, c.x, c.y, c.z, 30, 0.4, 0.6, 0.4, 0.5);
+        this.play(ModSounds.SHIELD_SHATTER, 1.6F, 0.8F + piece * 0.1F);
+        if (piece == 0) this.say("king.armor", 50);
+    }
+
+    /** One totem after the other, no matter where you have them. */
+    private void popTotem(ServerLevel level, ServerPlayer v) {
+        if (!Config.KING_BREAKS_ARMOR.get() || v.isCreative()) return;
+        ItemStack totem = v.getOffhandItem().is(Items.TOTEM_OF_UNDYING) ? v.getOffhandItem() : ItemStack.EMPTY;
+        for (int i = 0; i < v.getInventory().getContainerSize() && totem.isEmpty(); i++) {
+            if (v.getInventory().getItem(i).is(Items.TOTEM_OF_UNDYING)) totem = v.getInventory().getItem(i);
+        }
+        if (totem.isEmpty()) return;
+        level.broadcastEntityEvent(v, (byte) 35); // the picture and the sound of a totem
+        totem.shrink(1);
     }
 
     private void jumpTo(ServerLevel level, Vec3 place) {
@@ -355,14 +389,22 @@ public class KingWizard extends StoryMob {
                 for (ServerPlayer p : level.players()) {
                     if (p.distanceTo(this) > 90.0F || Story.stage(p) < Story.ALLIED) continue;
                     Story.setStage(p, Story.MET);
-                    p.sendOverlayMessage(Component.translatable("story.cosmicwizard.to_be_continued").withStyle(s -> s.withColor(0xFFD85A)));
-                    ModSounds.play(level, p.position(), ModSounds.VICTORY, 1.2F, 0.8F);
                 }
-                PortalTravel.Destination home = Story.home(player);
-                Vec3 at = KingRealm.THRONE.add(0.0, -4.0, 20.0);
-                StarPortal.open(level, at, 180.0F, 1.2F, home.level(), home.pos(), player.getYRot(), 20 * 120).closeAfterUse();
-                this.part = THRONE;
-                this.time = 0;
+                this.say("meet.6", 70);
+                KingRealm.startBuilding(level.getServer());
+            }
+            case 500 -> { // a star opens below everybody
+                for (ServerPlayer p : level.players()) {
+                    if (p.distanceTo(this) < 90.0F && Story.stage(p) == Story.MET) StarPortal.openOnTheGround(level, p.position().add(0.0, 0.05, 0.0), 1.5F, 70);
+                }
+                this.play(ModSounds.PORTAL_OPEN, 2.0F, 0.6F);
+            }
+            case 545 -> {
+                for (ServerPlayer p : List.copyOf(level.players())) {
+                    if (p.distanceTo(this) < 90.0F && Story.stage(p) == Story.MET) Story.toTheArena(p);
+                }
+                this.discard();
+                return;
             }
             default -> { }
         }
