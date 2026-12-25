@@ -79,9 +79,6 @@ public final class Config {
     public static final ForgeConfigSpec.DoubleValue FIREBALL_DAMAGE = B
             .comment("Damage of a direct fireball hit (exactly this much on every difficulty, armor still helps). Things next to it take half")
             .defineInRange("fireballHitDamage", 40.0, 0.0, 1000.0);
-    public static final ForgeConfigSpec.DoubleValue FIREBALL_BURN = B
-            .comment("Seconds you burn after a fireball hit")
-            .defineInRange("fireballBurnSeconds", 3.0, 0.0, 60.0);
     public static final ForgeConfigSpec.IntValue ICE_WARNING = B
             .comment("Warning time in ticks: the snow ring follows you, then stays put for the last 8 ticks (move!)")
             .defineInRange("iceWarningTicks", 26, 10, 200);
@@ -352,11 +349,11 @@ public final class Config {
     public static final ForgeConfigSpec.DoubleValue STAFF_FIREBALL_DAMAGE = B
             .comment("Super fireball: damage of a direct hit. Everybody else in the explosion gets half")
             .defineInRange("fireballDamage", 40.0, 0.0, 1000.0);
-    public static final ForgeConfigSpec.BooleanValue STAFF_FIREBALL_FIRE = B
-            .comment("The super fireball sets the ground around its explosion on fire")
-            .define("fireballMakesFire", true);
+    public static final ForgeConfigSpec.DoubleValue STAFF_FIREBALL_POWER = B
+            .comment("How strong the explosion of the super fireball is for blocks (a creeper has 3, TNT has 4). 0 = it breaks no blocks. It never breaks blocks in the empire of the King")
+            .defineInRange("fireballExplosionPower", 3.0, 0.0, 12.0);
     public static final ForgeConfigSpec.DoubleValue STAFF_FIREBALL_RADIUS = B
-            .comment("How big the explosion is (it never breaks blocks)")
+            .comment("So far away the explosion hurts your enemies")
             .defineInRange("fireballRadius", 4.5, 0.5, 16.0);
     public static final ForgeConfigSpec.DoubleValue STAFF_FIREBALL_COOLDOWN = B
             .comment("Seconds until you can shoot again")

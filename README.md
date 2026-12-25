@@ -130,7 +130,7 @@ Craft it with what the Cosmic Soul Wizard drops:
 | Spell | What it does | Ready again after |
 |---|---|---|
 | **Ice Prison** | Freezes every enemy within 3 blocks of the place you look at for 5 seconds (6 damage). They can't do anything: no walking, attacking, shooting, teleporting or exploding. You can hit them through the ice. Bosses can't be frozen. | 6 s |
-| **Super Fireball** | A huge fireball: 40 damage, and 20 for every enemy in the big explosion. It never breaks blocks, but it sets the ground on fire. | 2 s |
+| **Super Fireball** | A huge fireball: 40 damage, and 20 for every enemy in the big explosion. The explosion breaks blocks like a creeper, but it makes no fire. | 2 s |
 | **Golden Shield** | Click once: the shield is there for **5 seconds**, and you can **use your other spells** behind it. Click again to put it away earlier. If you take another item it disappears. It blocks everything from all sides and breaks after 4 hits, or more if the hits are weak. | 5 s after it is gone |
 | **Lightning Storm** | 6 bolts in a row, 10 damage each. They follow the place you look at and find enemies near it. | 8 s |
 | **Stone Wizards** | 8 stone Wizards fight for you (40 health, 10 damage). After 32 seconds they disappear. | when all of them are dead or gone |
@@ -202,7 +202,7 @@ Start the game once with the mod, then open **`config/cosmicwizard-common.toml`*
 | When the fight starts, how far he goes, reset | `[boss]` | `startDistance` (14), `fightRadius` (40), `resetAfterSeconds` (300) |
 | Look and sound | `[boss]` | `showDiamondArmor` (false), `phase1BarColor` (YELLOW), `phase2BarColor` (BLUE), `soundVolume` (1.0) |
 | Shield | `[shield]` | `strength` (40 = how much damage it takes), `minimumHits` (4), `brokenForSeconds` (2), `stunnedDamageFactor` (2), `alsoInPhase2` (true) |
-| Fireballs and ice | `[ice_and_fire]` | `onlyFireballsChance` (0.8), `fireballsPerAttack` (1), `fireballHitDamage` (40), `fireballBurnSeconds` (3), `iceWarningTicks` (26), `iceSeconds` (3) |
+| Fireballs and ice | `[ice_and_fire]` | `onlyFireballsChance` (0.8), `fireballsPerAttack` (1), `fireballHitDamage` (40), `iceWarningTicks` (26), `iceSeconds` (3) |
 | Telekinesis | `[telekinesis]` | `cooldownSeconds` (7), `warningTicks` (22), `slams` (3), `slamDamage` (15), `lastSlamDamage` (50), `escapeDamage` (6) |
 | Lunge | `[lunge]` | `damage` (8), `knockback` (2.4), `mostInARow` (3), `blockThrowChance` (0.5) |
 | Blocks | `[cosmic_blocks]` | `biggestPiece` (3 = 3x3x3), `piecesPerSlam` (5), `slamHitDamage` (40), `slamWarningTicks` (28), `piecesPerThrow` (4), `throwHitDamage` (40) |
@@ -263,6 +263,10 @@ They are in the normal **Adventure** tab:
 - **Maybe You Need Some Help** ("Maybe the Dark Lord will help you?"): the King Wizard has thrown you out of his castle.
 
 ## Changes
+**2.2.2**
+- Every fireball really explodes, and none of them makes fire anymore
+- The super fireball of the Cosmic Staff breaks blocks like a creeper (config: `fireballExplosionPower`, 0 = off), but not in the King's empire
+
 **2.2.1**
 - The scene in which the Dark Lord stabs the King happens where the two are. Nobody is teleported to the middle of the arena
 

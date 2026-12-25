@@ -4,7 +4,7 @@ import com.cosmicwizard.Config;
 import com.cosmicwizard.CosmicWizardMod;
 import com.cosmicwizard.ModDamage;
 import com.cosmicwizard.ModSounds;
-import net.minecraft.core.BlockPos;
+import com.cosmicwizard.story.KingRealm;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -16,14 +16,15 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.ThrowableProjectile;
+import net.minecraft.world.level.Explosion;
+import net.minecraft.world.level.ExplosionDamageCalculator;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
-/** His fireball: very high damage, a small explosion, breaks the ice prison, never breaks blocks. Every fireball counts. */
+/** His fireball: very high damage, an explosion, breaks the ice prison, never makes fire. Only the one from a Cosmic Staff breaks blocks. */
 public class CosmicFireball extends ThrowableProjectile {
     private static final double BLAST_RADIUS = 3.0;
     /** How big it is drawn (1 = his normal fireball). */
@@ -98,17 +99,17 @@ public class CosmicFireball extends ThrowableProjectile {
         Player player = this.getOwner() instanceof Player p ? p : null; // from the Cosmic Staff
         float damage = player == null ? Config.FIREBALL_DAMAGE.get().floatValue() : this.superDamage;
         double radius = player == null ? BLAST_RADIUS : Config.STAFF_FIREBALL_RADIUS.get();
-        if (direct != null) this.burn(level, direct, damage);
+        if (direct != null) this.hit(level, direct, damage);
 
         Vec3 c = this.position().add(0.0, 0.45, 0.0);
         for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(c, c).inflate(radius),
                 near -> player == null ? CosmicWizard.canHit(near) : StaffMagic.isFoe(player, near))) {
-            if (e != direct && e.getBoundingBox().getCenter().distanceTo(c) <= radius) this.burn(level, e, damage * 0.5F);
+            if (e != direct && e.getBoundingBox().getCenter().distanceTo(c) <= radius) this.hit(level, e, damage * 0.5F);
         }
         IcePrison.shatterNear(level, c, 2.0);
+        this.explode(level, c, player != null);
         ModSounds.play(level, c, ModSounds.FIRE_EXPLODE, 2.0F, 1.0F);
         if (player != null) {
-            if (Config.STAFF_FIREBALL_FIRE.get()) makeFire(level, c, 3);
             level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, c.x, c.y, c.z, 1, 0.0, 0.0, 0.0, 0.0);
             level.sendParticles(ParticleTypes.FLAME, c.x, c.y, c.z, 130, 0.8, 0.8, 0.8, 0.28);
             level.sendParticles(Magic.dust(Magic.GOLD, 2.0F), c.x, c.y, c.z, 60, radius * 0.5, radius * 0.4, radius * 0.5, 0.0);
@@ -119,26 +120,24 @@ public class CosmicFireball extends ThrowableProjectile {
         this.discard();
     }
 
-    /** Sets the ground around it on fire. Fire only burns where there is a solid block below it. */
-    private static void makeFire(ServerLevel level, Vec3 c, int radius) {
-        BlockPos middle = BlockPos.containing(c);
-        for (int x = -radius; x <= radius; x++) {
-            for (int z = -radius; z <= radius; z++) {
-                if (x * x + z * z > radius * radius + 1 || level.getRandom().nextInt(100) >= 60) continue;
-                for (int y = 2; y >= -3; y--) {
-                    BlockPos pos = middle.offset(x, y, z);
-                    if (!level.getBlockState(pos).isAir() || !Magic.isSolid(level, pos.below())) continue;
-                    level.setBlockAndUpdate(pos, Blocks.FIRE.defaultBlockState());
-                    break;
-                }
-            }
-        }
+    /** The explosion itself only breaks blocks and makes the noise. Who gets hurt is decided in onHit, so you and your friends are safe. */
+    private static final ExplosionDamageCalculator HURTS_NOBODY = new ExplosionDamageCalculator() {
+        @Override
+        public boolean shouldDamageEntity(Explosion explosion, Entity entity) { return false; }
+
+        @Override
+        public float getKnockbackMultiplier(Entity entity) { return 0.0F; }
+    };
+
+    private void explode(ServerLevel level, Vec3 c, boolean fromStaff) {
+        float power = fromStaff ? Config.STAFF_FIREBALL_POWER.get().floatValue() : 0.0F;
+        boolean breaks = power > 0.0F && !KingRealm.isHere(level); // without his arena there would be no last fight
+        level.explode(this, null, HURTS_NOBODY, c.x, c.y, c.z, breaks ? power : 2.5F, false,
+                breaks ? Level.ExplosionInteraction.BLOCK : Level.ExplosionInteraction.NONE);
     }
 
-    private void burn(ServerLevel level, Entity e, float damage) {
+    private void hit(ServerLevel level, Entity e, float damage) {
         e.invulnerableTime = 0; // he throws several in a row, each of them hurts
-        if (e.hurtServer(level, ModDamage.source(level, ModDamage.FIREBALL, this, this.getOwner()), damage)) {
-            e.igniteForSeconds(Config.FIREBALL_BURN.get().floatValue());
-        }
+        e.hurtServer(level, ModDamage.source(level, ModDamage.FIREBALL, this, this.getOwner()), damage);
     }
 }
