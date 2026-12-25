@@ -362,12 +362,13 @@ public final class FinalFight {
 
     /** So much of the King is left after it. */
     private static final float LEFT = 0.1F;
-    private static final Vec3 MIDDLE = KingRealm.ARENA.add(0.0, 0.3, 0.0);
-    private static final Vec3 RUN_FROM = KingRealm.ARENA.add(0.0, 0.0, 13.0), AT_HIM = KingRealm.ARENA.add(0.0, 0.1, 2.0), LANDS = KingRealm.ARENA.add(0.0, 0.0, 28.0);
+    /** Where all of this happens: right where the two are, nobody is brought to another place. */
+    private static Vec3 kingFrom, kingAt, lordFrom, lordAt, atHim, lands;
+    private static int run, runTicks;
     private static DarkLord lord;
 
     private static void beginStab() {
-        king.watch(MIDDLE);
+        king.watch(king.position());
         king.pose(CosmicWizard.POSE_STAGGER);
         lord = null;
         next(STAB);
@@ -379,8 +380,48 @@ public final class FinalFight {
         return from.add(to.subtract(from).scale(p)).add(0.0, high * 4.0 * p * (1.0 - p), 0.0);
     }
 
+    /** Between the pillars and on the ground. */
+    private static Vec3 onTheFloor(Vec3 place) {
+        Vec3 way = new Vec3(place.x - KingRealm.ARENA.x, 0.0, place.z - KingRealm.ARENA.z);
+        return KingRealm.ARENA.add(way.length() > OPEN ? way.normalize().scale(OPEN) : way);
+    }
+
+    /** So far from the middle there is nothing in the way. */
+    private static final double OPEN = 31.0;
+
+    /** The King sinks to the ground below him. The Dark Lord starts from where he stands, only not closer than 6 blocks. */
+    private static void findPlaces() {
+        kingFrom = king.position();
+        kingAt = onTheFloor(kingFrom).add(0.0, 0.3, 0.0);
+        lordFrom = lord.position();
+        Vec3 way = onTheFloor(lordFrom).subtract(kingAt);
+        way = new Vec3(way.x, 0.0, way.z);
+        double far = way.length();
+        Vec3 side = far < 0.5 ? new Vec3(KingRealm.ARENA.x - kingAt.x, 0.0, KingRealm.ARENA.z - kingAt.z + 0.01).normalize() : way.scale(1.0 / far);
+        if (far < 6.0) {
+            side = freeSide(side, 6.0);
+            far = 6.0;
+        }
+        lordAt = kingAt.add(side.scale(far)).add(0.0, -0.3, 0.0);
+        atHim = kingAt.add(side.scale(2.0)).add(0.0, -0.2, 0.0);
+        lands = kingAt.add(freeSide(side, 22.0).scale(22.0)).add(0.0, -0.3, 0.0);
+        run = 0;
+        runTicks = Math.max(6, (int) Math.ceil((far - 2.0) / 1.2)); // he runs, he doesn't teleport
+    }
+
+    /** This direction, or the next one in which there is still so much of the arena. */
+    private static Vec3 freeSide(Vec3 side, double distance) {
+        for (int i = 0; i < 24; i++) {
+            double a = Math.PI / 12.0 * ((i + 1) / 2) * (i % 2 == 0 ? 1 : -1);
+            Vec3 turned = new Vec3(side.x * Math.cos(a) - side.z * Math.sin(a), 0.0, side.x * Math.sin(a) + side.z * Math.cos(a));
+            Vec3 end = kingAt.add(turned.scale(distance));
+            if (Math.hypot(end.x - KingRealm.ARENA.x, end.z - KingRealm.ARENA.z) <= OPEN + 0.5) return turned;
+        }
+        return side;
+    }
+
     private static void tickStab(ServerLevel level, List<ServerPlayer> players) {
-        if (time < 12) return; // the King flies to the middle
+        if (time < 12) return;
         if (time <= 268 && (lord == null || lord.isRemoved())) { // after that he is dead
             lord = DarkLord.inTheArena(level, KingRealm.ARENA);
             if (lord == null) { // he comes to his player by himself, see Story
@@ -388,37 +429,38 @@ public final class FinalFight {
                 return;
             }
             if (time > 12) time = 12;
+            findPlaces();
         }
         Vec3 chest = king.getBoundingBox().getCenter();
         int fire = LORD, violet = king.kind().color;
         if (time <= 60) { // all of his fire goes into his sword
             if (time == 12) {
-                king.cloud(level, 60);
                 say(players, "stab.1", fire, 60);
-                level.sendParticles(ParticleTypes.LARGE_SMOKE, lord.getX(), lord.getY() + 1.0, lord.getZ(), 40, 0.4, 0.8, 0.4, 0.02);
-                ModSounds.play(level, RUN_FROM, ModSounds.FIRE_CHARGE, 3.0F, 0.5F);
+                ModSounds.play(level, lordAt, ModSounds.FIRE_CHARGE, 3.0F, 0.5F);
             }
-            king.act(MIDDLE, CosmicWizard.POSE_STAGGER, lord);
-            lord.act(RUN_FROM, DarkLord.POSE_STAB_READY, chest);
+            king.act(way(kingFrom, kingAt, (time - 12) / 30.0, 0.0), CosmicWizard.POSE_STAGGER, lord);
+            Vec3 now = way(lordFrom, lordAt, (time - 12) / 30.0, 0.0);
+            lord.act(now, DarkLord.POSE_STAB_READY, chest);
             double r = 3.5 * (1.0 - time % 12 / 12.0) + 0.4;
             for (int i = 0; i < 12; i++) {
                 double a = time * 0.3 + i * Math.PI / 6.0;
-                level.sendParticles(ParticleTypes.FLAME, RUN_FROM.x + Math.cos(a) * r, RUN_FROM.y + 0.3 + i * 0.15, RUN_FROM.z + Math.sin(a) * r, 1, 0.0, 0.0, 0.0, 0.0);
+                level.sendParticles(ParticleTypes.FLAME, now.x + Math.cos(a) * r, now.y + 0.3 + i * 0.15, now.z + Math.sin(a) * r, 1, 0.0, 0.0, 0.0, 0.0);
             }
             return;
         }
-        if (time <= 70) { // he runs
-            Vec3 at = way(RUN_FROM, AT_HIM, (time - 60) / 10.0, 0.0);
+        if (time <= 70) { // he runs, as long as it takes
+            Vec3 at = way(lordAt, atHim, ++run / (double) runTicks, 0.0);
             lord.act(at, DarkLord.POSE_STAB, chest);
             level.sendParticles(ParticleTypes.FLAME, at.x, at.y + 1.0, at.z, 25, 0.3, 0.6, 0.3, 0.03);
+            time = run < runTicks ? 60 : 70;
             if (time < 70) return;
             ModSounds.play(level, chest, ModSounds.STEAL_STAB, 4.0F, 0.5F);
             ModSounds.play(level, chest, ModSounds.FIRE_EXPLODE, 3.0F, 0.6F);
             level.sendParticles(ParticleTypes.EXPLOSION, chest.x, chest.y, chest.z, 6, 0.6, 0.6, 0.6, 0.0);
         }
         if (time <= 150) { // the sword is in him, and his health goes from 50% to 10%
-            king.act(MIDDLE, CosmicWizard.POSE_STAGGER, lord);
-            lord.act(AT_HIM, DarkLord.POSE_STAB, chest);
+            king.act(kingAt, CosmicWizard.POSE_STAGGER, lord);
+            lord.act(atHim, DarkLord.POSE_STAB, chest);
             king.setHealth(king.getMaxHealth() * (0.5F - (0.5F - LEFT) * (time - 70) / 80.0F));
             level.sendParticles(ParticleTypes.FLAME, chest.x, chest.y, chest.z, 14, 0.3, 0.4, 0.3, 0.12);
             level.sendParticles(ParticleTypes.END_ROD, chest.x, chest.y, chest.z, 4, 0.3, 0.4, 0.3, 0.2);
@@ -427,8 +469,8 @@ public final class FinalFight {
             return;
         }
         if (time < 185) { // the King has enough
-            king.act(MIDDLE, time < 172 ? CosmicWizard.POSE_LAST_STAND : CosmicWizard.POSE_FISTS_READY, lord);
-            lord.act(AT_HIM, DarkLord.POSE_STAB, chest);
+            king.act(kingAt, time < 172 ? CosmicWizard.POSE_LAST_STAND : CosmicWizard.POSE_FISTS_READY, lord);
+            lord.act(atHim, DarkLord.POSE_STAB, chest);
             king.swirl(level, time);
             if (time == 152) {
                 say(players, "stab.3", violet, 45);
@@ -438,27 +480,27 @@ public final class FinalFight {
         }
         if (time <= 207) { // he throws him away
             if (time == 185) {
-                king.act(MIDDLE, CosmicWizard.POSE_PUNCH, lord);
-                level.sendParticles(ParticleTypes.EXPLOSION, AT_HIM.x, AT_HIM.y + 1.3, AT_HIM.z, 6, 0.5, 0.5, 0.5, 0.0);
+                king.act(kingAt, CosmicWizard.POSE_PUNCH, lord);
+                level.sendParticles(ParticleTypes.EXPLOSION, atHim.x, atHim.y + 1.3, atHim.z, 6, 0.5, 0.5, 0.5, 0.0);
                 ModSounds.play(level, chest, ModSounds.PUNCH_HIT, 4.0F, 0.6F);
             }
-            Vec3 at = way(AT_HIM, LANDS, (time - 185) / 22.0, 7.0);
+            Vec3 at = way(atHim, lands, (time - 185) / 22.0, 7.0);
             lord.act(at, DarkLord.POSE_LEAP, chest);
             level.sendParticles(ParticleTypes.LARGE_SMOKE, at.x, at.y + 1.0, at.z, 6, 0.2, 0.3, 0.2, 0.01);
             if (time == 207) ModSounds.play(level, at, ModSounds.COLLAPSE, 2.0F, 0.9F);
             return;
         }
         if (time < 262) { // he can't stand up anymore
-            lord.act(LANDS, DarkLord.POSE_KNEEL, chest);
-            king.act(MIDDLE, time < 235 ? CosmicWizard.POSE_FLOAT : CosmicWizard.POSE_FISTS_READY, lord);
+            lord.act(lands, DarkLord.POSE_KNEEL, chest);
+            king.act(kingAt, time < 235 ? CosmicWizard.POSE_FLOAT : CosmicWizard.POSE_FISTS_READY, lord);
             if (time == 212) say(players, "stab.4", fire, 45);
             if (time == 235) ModSounds.play(level, chest, ModSounds.FIST_CHARGE, 4.0F, 0.5F);
             return;
         }
         if (time <= 268) { // with full speed
-            Vec3 at = way(MIDDLE, LANDS.add(0.0, 0.3, -1.6), (time - 261) / 7.0, 0.0);
+            Vec3 at = way(kingAt, way(lands, kingAt, 0.075, 0.0), (time - 261) / 7.0, 0.0);
             king.act(at, time < 268 ? CosmicWizard.POSE_DASH : CosmicWizard.POSE_PUNCH, lord);
-            lord.act(LANDS, DarkLord.POSE_KNEEL, chest);
+            lord.act(lands, DarkLord.POSE_KNEEL, chest);
             level.sendParticles(ParticleTypes.END_ROD, at.x, at.y + 1.6, at.z, 40, 0.5, 0.8, 0.5, 0.05);
             if (time == 262) ModSounds.play(level, at, ModSounds.PORTAL_TRAVEL, 4.0F, 1.6F);
             if (time < 268) return;
@@ -466,7 +508,7 @@ public final class FinalFight {
             theLordDies(level, players);
         }
         if (time == 290) say(players, "stab.5", violet, 60);
-        if (time == 275) king.watch(LANDS.add(0.0, 3.0, -6.0));
+        if (time == 275) king.watch(way(lands, kingAt, 0.3, 0.0).add(0.0, 3.0, 0.0));
         if (time < 350) return;
         next(FINISH);
         king.fight(level, 0.0);

@@ -263,6 +263,9 @@ They are in the normal **Adventure** tab:
 - **Maybe You Need Some Help** ("Maybe the Dark Lord will help you?"): the King Wizard has thrown you out of his castle.
 
 ## Changes
+**2.2.1**
+- The scene in which the Dark Lord stabs the King happens where the two are. Nobody is teleported to the middle of the arena
+
 **2.2.0**
 - The six Wizards share the work: Power, Time and Reality attack you; Magic, Space and Soul attack the Dark Lord
 - When the Universal King Wizard has 50% left, the Dark Lord stabs him with all of his strength (40%), and the King kills him for it. The last 10% are yours
